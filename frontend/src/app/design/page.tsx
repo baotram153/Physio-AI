@@ -71,8 +71,9 @@ export default function DesignPage() {
         <h1 className="text-display-1">Calm clinical editorial</h1>
         <p className="mt-4 max-w-2xl text-text-secondary">
           The Physio-AI design system: warm cream canvas, deep navy ink, a
-          single brand blue, glass surfaces over a slow gradient mesh, and a
-          serif editorial voice. Light mode only in Phase 1.
+          single brand blue, three glass tiers over a slow gradient mesh, and
+          Newsreader for headings with DM Sans for the interface. Light mode
+          only in Phase 1.
         </p>
       </header>
 
@@ -125,34 +126,44 @@ export default function DesignPage() {
       <SectionShell
         number="02"
         title="Typography"
-        description="Instrument Serif carries display moments; Inter carries the interface. Base scale 12/14/16 with 1.5 line height, tabular numerals for dosages and counts."
+        description="Newsreader carries display and heading moments; DM Sans carries the interface. Base scale 12/14/16 with 1.5 line height, and dosages or counts use DM Sans tabular numerals."
       >
         <div className="space-y-6">
           <div>
             <p className="text-display-1">From assessment to plan</p>
             <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-              text-display-1 · Instrument Serif · clamp(2.75rem, 6vw, 4.5rem)
+              text-display-1 · Newsreader · clamp(2.75rem, 6vw, 4.5rem)
             </p>
           </div>
           <div>
             <p className="text-display-2">Your clinician approves every step</p>
             <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-              text-display-2 · clamp(1.9rem, 3.5vw, 2.75rem)
+              text-display-2 · Newsreader · clamp(1.9rem, 3.5vw, 2.75rem)
+            </p>
+          </div>
+          <div>
+            <p className="text-display-3">Every step is supervised</p>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              text-display-3 · Newsreader · clamp(1.35rem, 2vw, 1.75rem)
             </p>
           </div>
           <div className="max-w-2xl space-y-2">
             <p className="text-base">
-              Body · 16px / 1.5 — the primary reading size for instructions and
-              summaries.
+              Body · DM Sans · 16px / 1.5 — the primary reading size for
+              instructions and summaries.
             </p>
             <p className="text-sm text-text-secondary">
-              Secondary · 14px · 64% navy — supporting detail and metadata.
+              Secondary · DM Sans · 14px · 64% navy — supporting detail and
+              metadata.
             </p>
             <p className="text-xs text-muted-foreground">
-              Muted · 12px · 45% navy — timestamps and captions.
+              Muted · DM Sans · 12px · 45% navy — timestamps and captions.
             </p>
-            <p className="tabular-nums">
+            <p className="text-numeral">
               3 × 12 · 30s hold · 6 exercises · day 4 of 28
+            </p>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              text-numeral · DM Sans · tabular numerals
             </p>
           </div>
         </div>
@@ -160,46 +171,161 @@ export default function DesignPage() {
 
       <SectionShell
         number="03"
-        title="Glass on mesh"
-        description="Cards are translucent white over the drifting gradient mesh, with a 16px blur, a top hairline highlight, and a layered soft shadow. The full-viewport mesh behind this page is live."
+        title="Headings &amp; titles"
+        description="Newsreader owns every heading and title surface. DM Sans owns everything else — navigation, controls, metadata, and numerals."
       >
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardTitle>Glass card</CardTitle>
-              <CardDescription>rgba(255,255,255,.55) + blur(16px)</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-text-secondary">
-                The default surface for content across the patient and clinician
-                apps.
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Key numbers</CardTitle>
-              <CardDescription>Serif, tabular numerals</CardDescription>
-            </CardHeader>
-            <CardContent className="text-display-2">3 × 12</CardContent>
-          </Card>
-          <Card className="lift cursor-default">
-            <CardHeader>
-              <CardTitle>CSS lift fallback</CardTitle>
-              <CardDescription>Hover me — no Motion required</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-text-secondary">
-                Non-Motion surfaces use the <code>.lift</code> utility for the
-                same spring-feel micro-interaction.
-              </p>
-            </CardContent>
-          </Card>
+        <div className="glass space-y-6 rounded-xl p-6">
+          <div className="grid gap-2 md:grid-cols-[11rem_1fr] md:items-baseline">
+            <p className="font-mono text-[10px] text-muted-foreground">
+              h2 · text-display-2
+            </p>
+            <h2 className="text-display-2">Assess. Draft. Approve.</h2>
+          </div>
+          <div className="grid gap-2 md:grid-cols-[11rem_1fr] md:items-baseline">
+            <p className="font-mono text-[10px] text-muted-foreground">
+              h3 · text-display-3
+            </p>
+            <h3 className="text-display-3">Today&apos;s exercises</h3>
+          </div>
+          <div className="grid gap-2 md:grid-cols-[11rem_1fr] md:items-baseline">
+            <p className="font-mono text-[10px] text-muted-foreground">
+              h4–h6 · base heading rule
+            </p>
+            <div className="space-y-1">
+              <h4 className="text-base">Quad sets · 3 × 12</h4>
+              <h5 className="text-sm">Precautions</h5>
+              <h6 className="text-xs uppercase tracking-wide text-muted-foreground">
+                Session notes
+              </h6>
+            </div>
+          </div>
+          <div className="grid gap-2 md:grid-cols-[11rem_1fr] md:items-baseline">
+            <p className="font-mono text-[10px] text-muted-foreground">
+              CardTitle · text-title
+            </p>
+            <CardTitle>Key numbers</CardTitle>
+          </div>
+          <div className="grid gap-2 md:grid-cols-[11rem_1fr] md:items-baseline">
+            <p className="font-mono text-[10px] text-muted-foreground">
+              DialogTitle · font-heading
+            </p>
+            <span className="font-heading text-base font-medium">
+              Approve this plan?
+            </span>
+          </div>
+          <div className="grid gap-2 md:grid-cols-[11rem_1fr] md:items-baseline">
+            <p className="font-mono text-[10px] text-muted-foreground">
+              th · base heading rule
+            </p>
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border">
+                <tr>
+                  <th className="py-2 pr-4 font-medium">Exercise</th>
+                  <th className="py-2 pr-4 font-medium">Dosage</th>
+                  <th className="py-2 font-medium">Day</th>
+                </tr>
+              </thead>
+              <tbody className="text-text-secondary">
+                <tr>
+                  <td className="py-2 pr-4">Quad sets</td>
+                  <td className="py-2 pr-4">3 × 12</td>
+                  <td className="py-2">Mon · Thu</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="grid gap-2 md:grid-cols-[11rem_1fr] md:items-baseline">
+            <p className="font-mono text-[10px] text-muted-foreground">
+              body · DM Sans
+            </p>
+            <p className="max-w-2xl text-sm text-text-secondary">
+              Navigation links, buttons, labels, inputs, tabs, badges, table
+              cells, metadata, and toasts all inherit DM Sans from the page.
+            </p>
+          </div>
+          <fieldset className="rounded-lg border border-border p-4">
+            <legend className="px-1 text-sm">Grouped fields · legend</legend>
+            <p className="text-sm text-text-secondary">
+              Legends use the same Newsreader rule as table headers.
+            </p>
+          </fieldset>
         </div>
       </SectionShell>
 
       <SectionShell
         number="04"
+        title="Glass on mesh"
+        description="Three glass tiers over the live gradient mesh: subtle for compact chrome, default for content cards, strong for sticky bars and floating toasts. Modals use a solid 97% cream panel — never glass-on-glass."
+      >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="glass-subtle rounded-xl p-5">
+            <p className="text-title">glass-subtle</p>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              white 38% · blur 12px
+            </p>
+            <p className="mt-3 text-sm text-text-secondary">
+              Chips, tab rails, inline toolbars, and compact panels.
+            </p>
+          </div>
+          <div className="glass rounded-xl p-5">
+            <p className="text-title">glass</p>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              white 55% · blur 18px
+            </p>
+            <p className="mt-3 text-sm text-text-secondary">
+              The default for cards and content panels across both apps.
+            </p>
+          </div>
+          <div className="glass-strong rounded-xl p-5">
+            <p className="text-title">glass-strong</p>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              white 72% · blur 24px
+            </p>
+            <p className="mt-3 text-sm text-text-secondary">
+              Sticky headers, bottom tab bars, and floating toasts.
+            </p>
+          </div>
+          <div className="solid-panel rounded-xl p-5">
+            <p className="text-title">solid-panel</p>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              97% cream · no blur
+            </p>
+            <p className="mt-3 text-sm text-text-secondary">
+              Dialogs, sheets, and popovers stay opaque over the blurred
+              backdrop.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="glass glass-interactive rounded-xl p-5">
+            <p className="text-title">glass-interactive</p>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              hover fill + shadow only
+            </p>
+            <p className="mt-3 text-sm text-text-secondary">
+              An add-on for clickable surfaces. It never animates the blur and
+              goes still under reduced motion.
+            </p>
+          </div>
+          <div className="glass-bar rounded-xl px-5 py-4">
+            <p className="text-title">glass-bar</p>
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              strong tier + bottom hairline
+            </p>
+            <p className="mt-3 text-sm text-text-secondary">
+              Reserved for app headers and the patient bottom tab bar.
+            </p>
+          </div>
+        </div>
+        <p className="mt-4 max-w-3xl text-xs text-muted-foreground">
+          With no backdrop-filter, reduced transparency, or increased contrast,
+          every tier falls back to a readable opaque cream surface. The mesh is
+          tuned slightly stronger so the glass visibly refracts color.
+        </p>
+      </SectionShell>
+
+      <SectionShell
+        number="05"
         title="Motion"
         description="Restrained springs, 150–400ms: fade + 12px rise reveals with 60ms stagger, hover lift (−2px, 1.01), pressed scale (0.98), and a 150ms page crossfade on navigation. Everything is disabled under prefers-reduced-motion."
       >
@@ -244,7 +370,7 @@ export default function DesignPage() {
       </SectionShell>
 
       <SectionShell
-        number="05"
+        number="06"
         title="Components"
         description="shadcn/ui primitives, fully owned and restyled to the system. Interactive elements default to a 44px touch target."
       >
@@ -307,9 +433,9 @@ export default function DesignPage() {
       </SectionShell>
 
       <SectionShell
-        number="06"
+        number="07"
         title="Feedback &amp; placeholders"
-        description="Toasts are glass pills — bottom-center on mobile, top-right on desktop. Modals use a solid 96% cream panel, never glass-on-glass. Job processing shows a shimmer placeholder."
+        description="Toasts are glass-strong pills — bottom-center on mobile, top-right on desktop. Modals use a solid 97% cream panel, never glass-on-glass. Job processing shows a shimmer placeholder."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Card>

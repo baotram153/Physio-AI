@@ -38,7 +38,7 @@ Project commands in `.kilo/command/`: `/next` (implement the next unimplemented 
 
 ## Design system
 
-"Calm clinical editorial" (Mercury/Watershed-style): light mode only in Phase 1, cream `#F7F0E6` / navy `#17243A` / brand `#1D4ED8`, glass cards over a gradient-mesh background, serif display + Inter body. Keep colors as CSS variables (dark mode is deferred, not rejected). All Motion animations must respect `prefers-reduced-motion`.
+"Calm clinical editorial" (Mercury/Watershed-style): light mode only in Phase 1, cream `#F7F0E6` / navy `#17243A` / brand `#1D4ED8`, three-tier glass surfaces (`glass-subtle` / `glass` / `glass-strong`, with `solid-panel` for modals) over a gradient-mesh background, Newsreader for headings and titles, DM Sans for all other text. Keep colors as CSS variables (dark mode is deferred, not rejected). All Motion animations must respect `prefers-reduced-motion`; glass must fall back to an opaque surface under reduced transparency or when backdrop-filter is unsupported.
 
 ## Out of scope in Phase 1 (don't build)
 

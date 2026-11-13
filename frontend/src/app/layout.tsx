@@ -1,19 +1,20 @@
 import type { Metadata } from "next"
-import { Instrument_Serif, Inter } from "next/font/google"
+import { DM_Sans, Newsreader } from "next/font/google"
 import { MotionConfig } from "motion/react"
 import { MeshBackground } from "@/components/mesh-background"
 import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
 
-const inter = Inter({
-  variable: "--font-inter",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
+  display: "swap",
 })
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  weight: "400",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
+  display: "swap",
 })
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${inter.variable} ${instrumentSerif.variable} font-sans antialiased`}
+        className={`${dmSans.variable} ${newsreader.variable} font-sans antialiased`}
       >
         <MotionConfig reducedMotion="user">
           <MeshBackground />

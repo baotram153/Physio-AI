@@ -7,10 +7,10 @@ import { copy } from "@/lib/copy";
 export default function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-8">
-      <h1 className="text-center text-4xl font-semibold tracking-tight">
+      <h1 className="text-display-2 text-center">
         {copy.appName}
       </h1>
-      <p className="max-w-xl text-center text-lg text-neutral-600">
+      <p className="max-w-xl text-center text-lg text-text-secondary">
         {copy.tagline}
       </p>
     </main>

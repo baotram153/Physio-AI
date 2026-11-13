@@ -41,15 +41,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--glass-bg)",
+          "--normal-bg": "var(--glass-bg-strong)",
           "--normal-text": "var(--foreground)",
-          "--normal-border": "var(--glass-border)",
+          "--normal-border": "var(--glass-border-strong)",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "glass",
+          toast: "glass-strong",
         },
       }}
       {...props}
