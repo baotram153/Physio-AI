@@ -36,7 +36,7 @@ test:
 	@$(FRONTEND) run test
 
 test-db:
-	@echo "make test-db: not yet available — lands with §9 task 3 (Alembic + DB-level assertions)"; exit 1
+	@$(BACKEND) pytest -m db
 
 test-e2e:
 	@$(FRONTEND) run test:e2e
@@ -53,10 +53,10 @@ gen-api-check:
 		|| (echo "gen-api: pending diff — run 'make gen-api' and commit the result"; exit 1)
 
 db-upgrade:
-	@echo "make db-upgrade: not yet available — lands with §9 task 3 (Alembic migrations)"; exit 1
+	@$(BACKEND) alembic upgrade head
 
 db-seed:
-	@echo "make db-seed: not yet available — lands with §9 task 3 (seed script)"; exit 1
+	@$(BACKEND) python scripts/seed.py
 
 dev-api:
 	@$(BACKEND) uvicorn app.main:app --reload --port 8000
