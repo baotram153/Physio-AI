@@ -1,16 +1,20 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import type { Metadata } from "next"
+import { Instrument_Serif, Inter } from "next/font/google"
+import { MotionConfig } from "motion/react"
+import { MeshBackground } from "@/components/mesh-background"
+import { Toaster } from "@/components/ui/sonner"
+import "./globals.css"
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-});
+})
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  weight: "400",
   subsets: ["latin"],
-});
+})
 
 export const metadata: Metadata = {
   title: {
@@ -19,20 +23,24 @@ export const metadata: Metadata = {
   },
   description:
     "Clinician-supervised physiotherapy exercise prescription — assess, draft, approve, exercise, improve.",
-};
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: React.ReactNode
 }>) {
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${inter.variable} ${instrumentSerif.variable} font-sans antialiased`}
       >
-        {children}
+        <MotionConfig reducedMotion="user">
+          <MeshBackground />
+          {children}
+          <Toaster />
+        </MotionConfig>
       </body>
     </html>
-  );
+  )
 }

@@ -1,26 +1,351 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * "Calm clinical editorial" — light mode only in Phase 1.
+ * All colors are CSS variables (dark mode is deferred, not rejected).
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* canvas + ink */
+  --background: #f7f0e6; /* warm cream */
+  --foreground: #17243a; /* deep navy */
+
+  /* surfaces */
+  --card: var(--glass-bg); /* translucent — pair with the glass utility */
+  --card-foreground: #17243a;
+  --popover: rgba(250, 246, 240, 0.97); /* solid 96%+ cream — no glass-on-glass */
+  --popover-foreground: #17243a;
+  --secondary: rgba(23, 36, 58, 0.05);
+  --secondary-foreground: #17243a;
+  --muted: rgba(23, 36, 58, 0.05);
+  --muted-foreground: rgba(23, 36, 58, 0.45); /* muted 45% */
+  --accent: rgba(29, 78, 216, 0.08);
+  --accent-foreground: #17243a;
+
+  /* brand */
+  --primary: #1d4ed8;
+  --primary-hover: #1a44be;
+  --primary-foreground: #ffffff;
+  --ring: rgb(29 78 216 / 0.7); /* components use ring/50 → ~0.35 alpha */
+
+  /* semantic — desaturated to sit calmly on cream */
+  --destructive: #b42318;
+  --success: #0f7b4c;
+  --warning: #b45309;
+
+  /* lines */
+  --border: rgba(23, 36, 58, 0.12); /* hairline */
+  --input: rgba(23, 36, 58, 0.16);
+
+  /* text ramp (opacity ramp of navy) */
+  --text-secondary: rgba(23, 36, 58, 0.64);
+
+  /* glass theme */
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-border: rgba(23, 36, 58, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.6);
+  --glass-shadow:
+    0 1px 2px rgba(23, 36, 58, 0.04), 0 12px 32px rgba(23, 36, 58, 0.08);
+
+  --radius: 0.75rem;
+
+  /* charts: navy/blue ramp */
+  --chart-1: #17243a;
+  --chart-2: #1d4ed8;
+  --chart-3: #4e7bea;
+  --chart-4: #93aeec;
+  --chart-5: #c7d6f2;
+
+  /* sidebar (clinician app, later tasks) */
+  --sidebar: rgba(255, 255, 255, 0.6);
+  --sidebar-foreground: #17243a;
+  --sidebar-primary: #1d4ed8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(29, 78, 216, 0.08);
+  --sidebar-accent-foreground: #17243a;
+  --sidebar-border: rgba(23, 36, 58, 0.12);
+  --sidebar-ring: rgb(29 78 216 / 0.7);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-text-secondary: var(--text-secondary);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), "Source Serif 4", Georgia, serif;
+  --font-heading: var(--font-instrument-serif), "Source Serif 4", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  ::selection {
+    background: rgba(29, 78, 216, 0.2);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ------------------------------------------------------------------ */
+/* Glass theme                                                          */
+/* ------------------------------------------------------------------ */
+
+@utility glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-highlight);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Solid, near-opaque surface for modals/sheets — no glass-on-glass */
+@utility solid-panel {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* ------------------------------------------------------------------ */
+/* Typography — editorial display scale                                 */
+/* ------------------------------------------------------------------ */
+
+@utility text-display-1 {
+  font-family: var(--font-instrument-serif), "Source Serif 4", Georgia, serif;
+  font-size: clamp(2.75rem, 6vw, 4.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+}
+
+@utility text-display-2 {
+  font-family: var(--font-instrument-serif), "Source Serif 4", Georgia, serif;
+  font-size: clamp(1.9rem, 3.5vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  font-weight: 400;
+}
+
+@utility text-numeral {
+  font-family: var(--font-instrument-serif), "Source Serif 4", Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion fallbacks (non-Motion elements)                               */
+/* ------------------------------------------------------------------ */
+
+@utility lift {
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:hover {
+    transform: translateY(-2px) scale(1.01);
+    box-shadow:
+      0 2px 4px rgba(23, 36, 58, 0.05), 0 16px 40px rgba(23, 36, 58, 0.1);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+@utility shimmer {
+  background: linear-gradient(
+    100deg,
+    rgba(23, 36, 58, 0.05) 40%,
+    rgba(23, 36, 58, 0.1) 50%,
+    rgba(23, 36, 58, 0.05) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-sweep 1.6s linear infinite;
+}
+
+@keyframes shimmer-sweep {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Page transition (template.tsx) — CSS so SSR markup matches on hydration */
+.page-transition {
+  animation: page-fade 0.15s ease-out both;
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Gradient-mesh background (behind the glass)                         */
+/* ------------------------------------------------------------------ */
+
+.mesh-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  will-change: transform;
+}
+
+.mesh-blob-1 {
+  top: -20%;
+  left: -15%;
+  width: 60vw;
+  height: 60vw;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgb(29 78 216 / 0.1),
+    transparent 65%
+  );
+  animation: mesh-drift-1 52s ease-in-out infinite alternate;
+}
+
+.mesh-blob-2 {
+  right: -15%;
+  bottom: -25%;
+  width: 55vw;
+  height: 55vw;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgb(29 78 216 / 0.08),
+    transparent 60%
+  );
+  animation: mesh-drift-2 44s ease-in-out infinite alternate;
+}
+
+.mesh-blob-3 {
+  top: 25%;
+  left: 30%;
+  width: 36vw;
+  height: 36vw;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgb(255 255 255 / 0.35),
+    transparent 60%
+  );
+  animation: mesh-drift-3 60s ease-in-out infinite alternate;
+}
+
+.mesh-blob-4 {
+  bottom: 5%;
+  left: -12%;
+  width: 32vw;
+  height: 32vw;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgb(247 240 230 / 0.6),
+    transparent 60%
+  );
+  animation: mesh-drift-4 40s ease-in-out infinite alternate;
+}
+
+.mesh-grain {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: 0.03;
+}
+
+@keyframes mesh-drift-1 {
+  to {
+    transform: translate3d(6vw, 4vh, 0) scale(1.08);
+  }
+}
+
+@keyframes mesh-drift-2 {
+  to {
+    transform: translate3d(-5vw, -6vh, 0) scale(1.12);
+  }
+}
+
+@keyframes mesh-drift-3 {
+  to {
+    transform: translate3d(-4vw, 6vh, 0) scale(0.94);
+  }
+}
+
+@keyframes mesh-drift-4 {
+  to {
+    transform: translate3d(7vw, -3vh, 0) scale(1.06);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion — everything goes still                               */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-blob {
+    animation: none;
+  }
+  .shimmer {
+    animation: none;
+  }
+  .page-transition {
+    animation: none;
+  }
+  .lift,
+  .lift:hover,
+  .lift:active {
+    transition: none;
+    transform: none;
+  }
 }
