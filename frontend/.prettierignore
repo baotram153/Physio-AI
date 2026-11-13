@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+build
+coverage
+playwright-report
+test-results
+package-lock.json
+src/lib/api-client/schema.d.ts
+
+# planning/config files are hand-maintained — never reformat
+.kilo
+AGENTS.md
