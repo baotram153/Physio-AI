@@ -20,6 +20,18 @@ export type PostBody<P extends ApiPaths> = paths[P]["post"] extends {
   ? B
   : undefined;
 
+export type PutResponse<P extends ApiPaths> = paths[P]["put"] extends {
+  responses: { 200: { content: { "application/json": infer T } } };
+}
+  ? T
+  : never;
+
+export type PutBody<P extends ApiPaths> = paths[P]["put"] extends {
+  requestBody: { content: { "application/json": infer B } };
+}
+  ? B
+  : undefined;
+
 export class ApiError extends Error {
   /** The API's machine-readable `detail` string when present. */
   readonly detail: string | null;
@@ -97,4 +109,23 @@ export async function apiPost<P extends ApiPaths>(
     return undefined as PostResponse<P>;
   }
   return (await response.json()) as PostResponse<P>;
+}
+
+export async function apiPut<P extends ApiPaths>(
+  path: P | ApiPathArg,
+  body: PutBody<P>,
+): Promise<PutResponse<P>> {
+  const response = await fetch(path, {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw await parseError("PUT", path, response);
+  }
+  if (response.status === 204) {
+    return undefined as PutResponse<P>;
+  }
+  return (await response.json()) as PutResponse<P>;
 }

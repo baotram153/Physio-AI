@@ -23,6 +23,16 @@ class Patient(Base, UuidPrimaryKeyMixin, TimestampMixin):
     assigned_clinician_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    # Onboarding "profile basics" step (preferred name, date of birth, …).
+    profile: Mapped[dict[str, object]] = mapped_column(
+        JSONB, default=dict, nullable=False
+    )
+    # Wizard progress marker: {"savedSteps": [...]} — distinguishes
+    # "skipped (saved empty)" from "never visited" so the wizard resumes
+    # mid-way and skipped steps surface as clarification requests.
+    onboarding_state: Mapped[dict[str, object]] = mapped_column(
+        JSONB, default=dict, nullable=False
+    )
     # Structured + free text; versioned so future updates are additive.
     history: Mapped[dict[str, object]] = mapped_column(
         JSONB, default=dict, nullable=False

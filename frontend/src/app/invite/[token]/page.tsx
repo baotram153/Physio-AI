@@ -12,8 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PasswordInput } from "@/components/ui/password-input"
 import { apiGet, apiPost, ApiError } from "@/lib/api-client/client"
 import { copy } from "@/lib/copy"
 
@@ -113,9 +113,8 @@ export default function InvitePage() {
           <form className="grid gap-5" onSubmit={handleSubmit}>
             <div className="grid gap-2">
               <Label htmlFor="password">{copy.invite.password}</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="new-password"
                 minLength={8}
                 required
@@ -126,9 +125,8 @@ export default function InvitePage() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="confirmPassword">{copy.invite.confirmPassword}</Label>
-              <Input
+              <PasswordInput
                 id="confirmPassword"
-                type="password"
                 autoComplete="new-password"
                 minLength={8}
                 required

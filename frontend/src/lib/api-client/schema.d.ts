@@ -211,6 +211,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/me/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Onboarding */
+        get: operations["get_my_onboarding_api_v1_patients_me_onboarding_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/me/onboarding/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Profile Step */
+        put: operations["save_profile_step_api_v1_patients_me_onboarding_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/me/onboarding/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save History Step */
+        put: operations["save_history_step_api_v1_patients_me_onboarding_history_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/me/onboarding/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Goals Step */
+        put: operations["save_goals_step_api_v1_patients_me_onboarding_goals_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/me/onboarding/experience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Experience Step */
+        put: operations["save_experience_step_api_v1_patients_me_onboarding_experience_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Patients */
+        get: operations["list_patients_api_v1_patients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patient_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Patient */
+        get: operations["get_patient_api_v1_patients__patient_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -299,6 +418,26 @@ export interface components {
              */
             accepted_at: string;
         };
+        /**
+         * ExperienceStepRequest
+         * @description Step 6 — previous exercise experience.
+         */
+        ExperienceStepRequest: {
+            /** Experiences */
+            experiences?: string[];
+            /** Free Text */
+            free_text?: string;
+        };
+        /**
+         * GoalsStepRequest
+         * @description Step 5 — goals (chips + free text).
+         */
+        GoalsStepRequest: {
+            /** Chips */
+            chips?: string[];
+            /** Free Text */
+            free_text?: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -313,6 +452,24 @@ export interface components {
             status: "ok";
             /** Environment */
             environment: string;
+        };
+        /**
+         * HistoryStepRequest
+         * @description Step 4 — medical history & practical limitations.
+         */
+        HistoryStepRequest: {
+            /** Conditions */
+            conditions?: string[];
+            /** Surgeries */
+            surgeries?: string[];
+            /** Medications */
+            medications?: string[];
+            /** History Free Text */
+            history_free_text?: string;
+            /** Limitation Items */
+            limitation_items?: string[];
+            /** Limitations Free Text */
+            limitations_free_text?: string;
         };
         /** InvitationConsumeRequest */
         InvitationConsumeRequest: {
@@ -448,6 +605,152 @@ export interface components {
         LogoutResponse: {
             /** Logged Out */
             logged_out: boolean;
+        };
+        /**
+         * OnboardingStatus
+         * @enum {string}
+         */
+        OnboardingStatus: "PENDING" | "IN_PROGRESS" | "COMPLETED";
+        /**
+         * OnboardingStepData
+         * @description The patient's own step payloads (canonical shapes) — prefills the
+         *     resumable wizard.
+         */
+        OnboardingStepData: {
+            /** Profile */
+            profile?: {
+                [key: string]: unknown;
+            };
+            /** History */
+            history?: {
+                [key: string]: unknown;
+            };
+            /** Practical Limitations */
+            practical_limitations?: {
+                [key: string]: unknown;
+            };
+            /** Goals */
+            goals?: {
+                [key: string]: unknown;
+            };
+            /** Experience */
+            experience?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * PatientDetail
+         * @description Clinician-facing patient record — `missing_fields` is the
+         *     clarification-request list (plan §9 task 5 done-when).
+         */
+        PatientDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Clinic Id
+             * Format: uuid
+             */
+            clinic_id: string;
+            /** Assigned Clinician Id */
+            assigned_clinician_id: string | null;
+            /** User Id */
+            user_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string | null;
+            onboarding_status: components["schemas"]["OnboardingStatus"];
+            /** Missing Fields */
+            missing_fields: string[];
+            /** Timezone */
+            timezone: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Profile */
+            profile: {
+                [key: string]: unknown;
+            };
+            /** History */
+            history: {
+                [key: string]: unknown;
+            };
+            /** Goals */
+            goals: {
+                [key: string]: unknown;
+            };
+            /** Practical Limitations */
+            practical_limitations: {
+                [key: string]: unknown;
+            };
+            /** Previous Exercise History */
+            previous_exercise_history: {
+                [key: string]: unknown;
+            };
+        };
+        /** PatientOnboardingState */
+        PatientOnboardingState: {
+            onboarding_status: components["schemas"]["OnboardingStatus"];
+            /** Missing Fields */
+            missing_fields: string[];
+            /** Saved Steps */
+            saved_steps: string[];
+            /** Consent Accepted */
+            consent_accepted: boolean;
+            /** Resume Step */
+            resume_step: string;
+            steps: components["schemas"]["OnboardingStepData"];
+        };
+        /**
+         * PatientSummary
+         * @description Clinician-facing list row (plan §6.2 dashboard patient list).
+         */
+        PatientSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Clinic Id
+             * Format: uuid
+             */
+            clinic_id: string;
+            /** Assigned Clinician Id */
+            assigned_clinician_id: string | null;
+            /** User Id */
+            user_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string | null;
+            onboarding_status: components["schemas"]["OnboardingStatus"];
+            /** Missing Fields */
+            missing_fields: string[];
+            /** Timezone */
+            timezone: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ProfileStepRequest
+         * @description Step 3 — profile basics.
+         */
+        ProfileStepRequest: {
+            /** Preferred Name */
+            preferred_name?: string | null;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /** Timezone */
+            timezone?: string | null;
         };
         /** UserPublic */
         UserPublic: {
@@ -895,6 +1198,209 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvitationConsumeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_onboarding_api_v1_patients_me_onboarding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientOnboardingState"];
+                };
+            };
+        };
+    };
+    save_profile_step_api_v1_patients_me_onboarding_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileStepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientOnboardingState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_history_step_api_v1_patients_me_onboarding_history_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryStepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientOnboardingState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_goals_step_api_v1_patients_me_onboarding_goals_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalsStepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientOnboardingState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_experience_step_api_v1_patients_me_onboarding_experience_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperienceStepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientOnboardingState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_patients_api_v1_patients_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientSummary"][];
+                };
+            };
+        };
+    };
+    get_patient_api_v1_patients__patient_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientDetail"];
                 };
             };
             /** @description Validation Error */

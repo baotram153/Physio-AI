@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PasswordInput } from "@/components/ui/password-input"
 import { apiPost, ApiError } from "@/lib/api-client/client"
 import { homeRouteForRole, type Role } from "@/lib/auth"
 import { copy } from "@/lib/copy"
@@ -74,9 +75,8 @@ function LoginForm() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">{copy.auth.login.password}</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}

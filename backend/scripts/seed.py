@@ -203,11 +203,15 @@ async def seed(session: AsyncSession) -> bool:
         clinic_id=clinic.id,
         user_id=patient_user.id,
         assigned_clinician_id=clinician.id,
+        profile={"preferred_name": "Maya"},
         history=seed_data.DEMO_PATIENT["history"],
         goals=seed_data.DEMO_PATIENT["goals"],
         practical_limitations=seed_data.DEMO_PATIENT["practical_limitations"],
         previous_exercise_history=seed_data.DEMO_PATIENT["previous_exercise_history"],
         onboarding_status=OnboardingStatus.COMPLETED,
+        onboarding_state={
+            "savedSteps": ["profile", "history", "goals", "experience"]
+        },
         timezone=seed_data.DEMO_CLINIC_TIMEZONE,
         missing_fields=[],
     )
