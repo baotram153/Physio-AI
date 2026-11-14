@@ -9,6 +9,7 @@ from app.models.feedback import Feedback
 from app.models.job import JobRecord
 from app.models.patient import Patient, PatientInvitation
 from app.models.plan import CarePlan, PlanApproval, PlanItem, PlanRevision
+from app.models.rate_limit import RateLimitAttempt
 from app.models.taxonomy import Pathway, Stage
 from app.models.user import ConsentRecord, Session, User
 
@@ -28,6 +29,7 @@ __all__ = [
     "PlanApproval",
     "PlanItem",
     "PlanRevision",
+    "RateLimitAttempt",
     "Session",
     "Stage",
     "Transcript",

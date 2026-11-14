@@ -37,6 +37,7 @@ EXPECTED_TABLES = {
     "plan_approvals",
     "plan_items",
     "plan_revisions",
+    "rate_limit_attempts",
     "sessions",
     "stages",
     "transcripts",
