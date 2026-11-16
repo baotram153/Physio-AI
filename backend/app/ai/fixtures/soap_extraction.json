@@ -1,0 +1,39 @@
+{
+  "subjective": {
+    "content": "Left knee pain for three weeks, worst descending stairs (4/10), eases with rest, no nocturnal symptoms. ~10 minutes of morning stiffness. Wants to return to weekend hiking and manage stairs confidently.",
+    "source": "ai",
+    "confidence": 0.88,
+    "needs_manual_input": false
+  },
+  "objective": {
+    "content": "",
+    "source": "ai",
+    "confidence": 0.2,
+    "needs_manual_input": true
+  },
+  "assessment": {
+    "content": "Anterior knee pain with stair descent load, likely persistent patellofemoral irritation following prior medial meniscus strain. No current effusion reported.",
+    "source": "ai",
+    "confidence": 0.74,
+    "needs_manual_input": false
+  },
+  "plan": {
+    "content": "Progressive quadriceps and hip strengthening with load management for stair descent; graded return to hiking with graded exposure to eccentric step work.",
+    "source": "ai",
+    "confidence": 0.81,
+    "needs_manual_input": false
+  },
+  "restrictions": [
+    {
+      "kind": "knee_flexion_load",
+      "detail": "Pain beyond 90 degrees flexion under load reported on stairs"
+    },
+    {
+      "kind": "no_equipment",
+      "detail": "No gym access; home programme required"
+    }
+  ],
+  "missing_fields": ["objective.goniometry", "objective.special_tests"],
+  "pathway_name": "Patellofemoral pain",
+  "stage_name": "Stage 2 — Progressive loading"
+}

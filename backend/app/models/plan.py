@@ -1,7 +1,18 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, Index, Integer, Text, text
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -41,6 +52,7 @@ class CarePlan(Base, UuidPrimaryKeyMixin, TimestampMixin):
 
 class PlanItem(Base, UuidPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "plan_items"
+    __table_args__ = (Index("ix_plan_items_is_active", "is_active"),)
 
     care_plan_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("care_plans.id", ondelete="CASCADE"), nullable=False, index=True
@@ -58,13 +70,25 @@ class PlanItem(Base, UuidPrimaryKeyMixin, TimestampMixin):
     # Weekly model: which days (0=Mon … 6=Sun) the exercise appears on the Today view.
     schedule_days: Mapped[list[int]] = mapped_column(JSONB, default=list, nullable=False)
     rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Comma-joined cautions (display strings; not diffed field-level).
     cautions: Mapped[str | None] = mapped_column(Text, nullable=True)
     progression_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Superseded items are archived, never deleted: Feedback rows reference
+    # plan_items.id with ON DELETE CASCADE, and feedback history must survive
+    # plan revisions (plan §3). Current-plan reads filter is_active=True.
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
 
 
 class PlanRevision(Base, UuidPrimaryKeyMixin):
     __tablename__ = "plan_revisions"
+    __table_args__ = (
+        UniqueConstraint(
+            "care_plan_id", "revision_number", name="uq_plan_revisions_care_plan_number"
+        ),
+    )
 
     care_plan_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("care_plans.id", ondelete="CASCADE"), nullable=False, index=True

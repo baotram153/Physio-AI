@@ -4,10 +4,16 @@ version = "0.1.0"
 description = "Physio-AI FastAPI backend"
 requires-python = ">=3.12"
 dependencies = [
+    "aioboto3>=15.5.0",
     "alembic>=1.14",
     "argon2-cffi>=23.1",
     "asyncpg>=0.30",
     "fastapi>=0.115",
+    # The Procrastinate *queue schema* is applied by the pinned Alembic
+    # migration `d9c4b170e8a2` (it asserts the exact installed version);
+    # bumping this dependency requires reviewing that migration's pin + SQL.
+    "openai>=3.51.0",
+    "procrastinate>=3.11.0",
     "pydantic-settings>=2.7",
     "pydantic[email]>=2.7",
     "sqlalchemy[asyncio]>=2.0.36",
@@ -26,6 +32,10 @@ dev = [
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[project.scripts]
+# Procrastinate consumer: same backend image as the API (plan §2, §8).
+physio-worker = "app.jobs.worker:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
@@ -59,6 +69,11 @@ known-first-party = ["app"]
 python_version = "3.12"
 strict = true
 files = ["app", "scripts"]
+
+[[tool.mypy.overrides]]
+# The boto3 stack ships no inline types and has no bundled stubs.
+module = ["aioboto3", "aioboto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

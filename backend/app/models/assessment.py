@@ -18,6 +18,9 @@ class Transcript(Base, UuidPrimaryKeyMixin, TimestampMixin):
     )
     # Nulled once the audio object is purged; always null for PASTE.
     audio_object_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The upload's validated audio/* MIME type — the STT job needs it to name
+    # the file for the gateway (it infers the container from the extension).
+    audio_content_type: Mapped[str | None] = mapped_column(Text, nullable=True)
     duration_seconds: Mapped[float | None] = mapped_column(nullable=True)
     text: Mapped[str | None] = mapped_column(Text, nullable=True)
     # [{start, end, text, speaker?}]

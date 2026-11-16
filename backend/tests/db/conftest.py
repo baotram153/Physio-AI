@@ -8,8 +8,10 @@ a clean session. DB-level guarantees are exercised for real, not simulated
 
 import asyncio
 import os
+import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import asyncpg
@@ -25,6 +27,8 @@ from sqlalchemy.ext.asyncio import (
 
 from app import models  # noqa: F401 — register the full model registry on Base
 from app.db.base import Base
+from app.jobs import tasks as jobs_tasks
+from app.jobs.app import create_procrastinate_app, procrastinate_conninfo
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
@@ -98,3 +102,49 @@ async def db_session(migrated_db: str) -> AsyncIterator[AsyncSession]:
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE TABLE {_all_tables()} CASCADE"))
     await engine.dispose()
+
+
+@pytest.fixture
+def queue_app(migrated_db: str) -> Any:
+    """A Procrastinate app on the migrated test DB with all tasks registered."""
+    return create_procrastinate_app(procrastinate_conninfo(migrated_db))
+
+
+@pytest.fixture
+async def worker_session_factory(
+    migrated_db: str, monkeypatch: pytest.MonkeyPatch
+) -> AsyncIterator[Any]:
+    # Created inside the test's event loop (an asyncpg engine binds to the
+    # loop it first runs on), and pointed at the migrated test database.
+    engine = create_async_engine(migrated_db)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr(jobs_tasks, "async_session_factory", factory)
+    yield factory
+    await engine.dispose()
+
+
+@pytest.fixture
+async def clinics(db_session: AsyncSession) -> AsyncIterator[tuple[Any, Any]]:
+    from app.models import Clinic
+
+    made: list[Clinic] = []
+    for _ in range(2):
+        clinic = Clinic(name=f"clinic-{uuid.uuid4().hex[:8]}", timezone="UTC")
+        db_session.add(clinic)
+        made.append(clinic)
+    await db_session.flush()
+    yield made[0], made[1]
+
+
+@pytest.fixture
+async def clinician_a(db_session: AsyncSession, clinics: Any) -> Any:
+    from tests.db.helpers import make_user
+
+    from app.models.enums import UserRole
+
+    return await make_user(
+        db_session,
+        email=f"cl-a-{uuid.uuid4().hex[:6]}@example.com",
+        role=UserRole.CLINICIAN,
+        clinic=clinics[0],
+    )

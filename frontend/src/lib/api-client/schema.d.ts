@@ -125,6 +125,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job_api_v1_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -591,6 +608,42 @@ export interface components {
             /** Link */
             link: string;
         };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "QUEUED" | "PROCESSING" | "SUCCEEDED" | "FAILED";
+        /**
+         * JobStatusResponse
+         * @description `GET /api/v1/jobs/{id}` — the payload the clinician UI polls (2s
+         *     interval, backoff to 10s). `error_code` is a machine code only — no PHI,
+         *     no raw messages; `result` carries the job-type-specific payload once
+         *     `status` is SUCCEEDED.
+         */
+        JobStatusResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["JobType"];
+            status: components["schemas"]["JobStatus"];
+            /** Mock Mode */
+            mock_mode: boolean;
+            /** Error Code */
+            error_code?: string | null;
+            /** Retry Count */
+            retry_count: number;
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * JobType
+         * @enum {string}
+         */
+        JobType: "STT" | "SOAP_EXTRACTION" | "PLAN_DRAFT" | "PLAN_REVISION" | "AUDIO_PURGE";
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -1019,6 +1072,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_api_v1_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobStatusResponse"];
                 };
             };
             /** @description Validation Error */

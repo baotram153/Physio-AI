@@ -5,6 +5,7 @@ routers declare a router-level role dependency AND each endpoint declares its
 own — a mis-mounted router cannot silently widen access.
 """
 
+import uuid
 from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -15,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_session_token
 from app.db.session import get_session
-from app.models import Session, User
+from app.models import ClinicMember, Session, User
 from app.models.enums import UserRole
 from app.services.rbac.policy import ForbiddenRoleError, ensure_role_allowed
 
@@ -70,3 +71,12 @@ def require_role(*roles: UserRole) -> Callable[[User], "Coroutine[Any, Any, User
         return user
 
     return dependency
+
+
+async def caller_clinic_ids(session: AsyncSession, user: User) -> list[uuid.UUID]:
+    """Clinic memberships of the caller — the clinic-scope RBAC check shared
+    by the clinic-scoped endpoints (patients, jobs, ...)."""
+    rows = await session.scalars(
+        select(ClinicMember.clinic_id).where(ClinicMember.user_id == user.id)
+    )
+    return list(rows)

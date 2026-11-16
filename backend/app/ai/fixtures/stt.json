@@ -1,0 +1,36 @@
+{
+  "text": "Patient reports left knee pain when descending stairs for the past three weeks, roughly four out of ten, easing with rest and not disturbing sleep. Reports morning stiffness around the knee lasting about ten minutes. Previous history of a medial meniscus strain on the same side two years ago, managed conservatively with physiotherapy and returned to full activity. Currently walking for exercise most days, no gym access, works from home at a desk. Goals are to return to weekend hiking and to manage stairs without apprehension.",
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 8.2,
+      "speaker": "patient",
+      "text": "So the knee pain started about three weeks ago, mostly going down stairs."
+    },
+    {
+      "start": 8.2,
+      "end": 14.6,
+      "speaker": "patient",
+      "text": "It's maybe a four out of ten, settles when I rest, and it doesn't wake me up at night."
+    },
+    {
+      "start": 14.6,
+      "end": 21.0,
+      "speaker": "clinician",
+      "text": "Any stiffness in the morning, and any previous injuries to this knee?"
+    },
+    {
+      "start": 21.0,
+      "end": 31.4,
+      "speaker": "patient",
+      "text": "Some stiffness for about ten minutes in the morning. I strained the meniscus on this side two years ago, physio sorted it out."
+    },
+    {
+      "start": 31.4,
+      "end": 44.8,
+      "speaker": "patient",
+      "text": "I walk most days, no gym, desk job at home. I'd like to get back to weekend hiking and stop worrying about stairs."
+    }
+  ],
+  "duration_seconds": 92.5
+}

@@ -21,10 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.config import get_settings
-from app.core.deps import require_role
+from app.core.deps import caller_clinic_ids, require_role
 from app.db.session import get_session
 from app.models import (
-    ClinicMember,
     ConsentRecord,
     Patient,
     PatientInvitation,
@@ -277,13 +276,6 @@ async def save_experience_step(
 # --- Clinician / admin views ---------------------------------------------------
 
 
-async def _caller_clinic_ids(session: AsyncSession, user: User) -> list[uuid.UUID]:
-    rows = await session.scalars(
-        select(ClinicMember.clinic_id).where(ClinicMember.user_id == user.id)
-    )
-    return list(rows)
-
-
 def _summary(patient: Patient, name: str | None, email: str | None) -> PatientSummary:
     return PatientSummary(
         id=patient.id,
@@ -305,7 +297,7 @@ async def list_patients(
     session: AsyncSession = Depends(get_session),
 ) -> list[PatientSummary]:
     user = _staff
-    clinic_ids = await _caller_clinic_ids(session, user)
+    clinic_ids = await caller_clinic_ids(session, user)
     if not clinic_ids:
         return []
     rows = await session.execute(
@@ -338,7 +330,7 @@ async def get_patient(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found"
         )
-    if patient.clinic_id not in await _caller_clinic_ids(session, user):
+    if patient.clinic_id not in await caller_clinic_ids(session, user):
         # Cross-clinic access is a flat 403 (RBAC scope, plan §6.3).
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
