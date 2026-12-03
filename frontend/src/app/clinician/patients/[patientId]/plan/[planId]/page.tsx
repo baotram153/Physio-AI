@@ -31,7 +31,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DictationButton } from "@/components/dictation-button"
 import { MockModeBadge } from "@/components/mock-mode-badge"
-import { PlanDiffView, type PlanDiffData } from "@/components/plan-diff"
+import { PlanDiffView } from "@/components/plan-diff"
 import {
   itemsFromPlan,
   itemsToPayload,
@@ -566,7 +566,7 @@ export default function PlanReviewPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <PlanDiffView diff={latestRevision.diff as PlanDiffData} />
+                <PlanDiffView diff={latestRevision.diff} />
               </CardContent>
             </Card>
           )}
@@ -782,7 +782,7 @@ export default function PlanReviewPage() {
                       {data.cumulative_diff != null ? (
                         <div className="max-h-64 overflow-y-auto">
                           <PlanDiffView
-                            diff={data.cumulative_diff as PlanDiffData}
+                            diff={data.cumulative_diff}
                           />
                         </div>
                       ) : (

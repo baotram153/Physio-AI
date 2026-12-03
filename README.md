@@ -12,6 +12,7 @@ Project constraints: `AGENTS.md`.
 - `backend/` — FastAPI (Python 3.12, uv-locked), SQLAlchemy 2 async, Procrastinate jobs, AI module
 - `frontend/` — Next.js 15 App Router (frontend-only), Tailwind v4, generated API types
 - All tooling goes through the root `Makefile` (the script contract, plan §1)
+- Why one repo: `docs/adr/0001-monorepo.md`; the rules for working in it: `AGENTS.md` → "Monorepo conventions"
 
 ## Commands
 

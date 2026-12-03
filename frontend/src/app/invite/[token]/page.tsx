@@ -15,12 +15,10 @@ import {
 import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { apiGet, apiPost, ApiError } from "@/lib/api-client/client"
+import type { components } from "@/lib/api-client/schema"
 import { copy } from "@/lib/copy"
 
-type InvitationStatus = {
-  status: string
-  patient_name: string | null
-}
+type InvitationStatus = components["schemas"]["InvitationTokenStatus"]
 
 const VALID = "valid"
 
@@ -45,8 +43,7 @@ export default function InvitePage() {
       `/api/v1/invitations/by-token/${params.token}`,
     )
       .then((body) => {
-        if (!cancelled)
-          setStatus({ status: body.status, patient_name: body.patient_name ?? null })
+        if (!cancelled) setStatus(body)
       })
       .catch(() => {
         if (!cancelled) setLoadError(true)

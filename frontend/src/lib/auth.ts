@@ -7,14 +7,10 @@
  * FastAPI `require_role` dependency is authoritative for every endpoint.
  */
 
-export type Role = "ADMIN" | "CLINICIAN" | "CONTENT_REVIEWER" | "PATIENT";
+import type { components } from "@/lib/api-client/schema";
 
-export const ROLES: readonly Role[] = [
-  "ADMIN",
-  "CLINICIAN",
-  "CONTENT_REVIEWER",
-  "PATIENT",
-] as const;
+/** The API's `UserRole` enum, from the generated schema — never redeclare it. */
+export type Role = components["schemas"]["UserRole"];
 
 /** Set by the API at login; the readable (non-httpOnly) role mirror. */
 export const ROLE_COOKIE = "physio_role";
@@ -27,6 +23,10 @@ export const ROLE_HOME: Record<Role, string> = {
   CONTENT_REVIEWER: "/admin",
   PATIENT: "/app",
 };
+
+/** Every role. Derived from `ROLE_HOME`, whose `Record<Role, …>` type makes
+ * the compiler flag a role the API adds that is not handled here. */
+export const ROLES: readonly Role[] = Object.keys(ROLE_HOME) as Role[];
 
 const ROUTE_GROUP_ROLES: Record<string, readonly Role[]> = {
   "/app": ["PATIENT"],

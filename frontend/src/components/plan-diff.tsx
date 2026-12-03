@@ -1,23 +1,12 @@
 "use client"
 
 import { Badge } from "@/components/ui/badge"
+import type { components } from "@/lib/api-client/schema"
 import { cn } from "@/lib/utils"
 import { copy } from "@/lib/copy"
 import { weekdayNames } from "@/lib/dates"
 
-export type DiffField = { field: string; old: unknown; new: unknown }
-
-export type DiffItem = {
-  exercise_id: string
-  exercise_name: string | null
-  change: "added" | "removed" | "changed" | "unchanged"
-  fields: DiffField[]
-}
-
-export type PlanDiffData = {
-  items: DiffItem[]
-  counts: { added: number; removed: number; changed: number; unchanged: number }
-}
+type PlanDiff = components["schemas"]["PlanDiff"]
 
 function fieldLabel(field: string): string {
   return (
@@ -49,10 +38,10 @@ function formatValue(field: string, value: unknown): string {
  * removed = red strikethrough, changed = old → new inline with arrows.
  * The UI only renders diffs — it never computes them.
  */
-export function PlanDiffView({ diff }: { diff: PlanDiffData }) {
-  const meaningful = diff.items.filter(
-    (item) => item.change !== "unchanged" || item.fields.length > 0,
-  )
+export function PlanDiffView({ diff }: { diff: PlanDiff }) {
+  const meaningful = (diff.items ?? [])
+    .map((item) => ({ ...item, fields: item.fields ?? [] }))
+    .filter((item) => item.change !== "unchanged" || item.fields.length > 0)
   if (meaningful.length === 0) {
     return <p className="text-text-secondary">{copy.plans.diff.none}</p>
   }

@@ -10,7 +10,7 @@ Project commands in `.kilo/command/`: `/next` (implement the next unimplemented 
 
 ## Stack (decided — do not relitigate)
 
-- Monorepo: `backend/` (FastAPI, Python 3.12, uv-locked) + `frontend/` (Next.js 15 App Router, TypeScript strict, frontend-only — no server actions, no API routes; all data via the FastAPI API)
+- Monorepo (why, and when to revisit: `docs/adr/0001-monorepo.md`): `backend/` (FastAPI, Python 3.12, uv-locked) + `frontend/` (Next.js 15 App Router, TypeScript strict, frontend-only — no server actions, no API routes; all data via the FastAPI API)
 - PostgreSQL 16 + SQLAlchemy 2 (async) + Alembic; Procrastinate for background jobs (deliberately no Redis)
 - Backend session auth: argon2 + opaque hashed session tokens in Postgres + httpOnly Secure SameSite=Lax cookie (roles: `ADMIN | CLINICIAN | CONTENT_REVIEWER | PATIENT`; Better Auth/Auth.js/Clerk were explicitly rejected)
 - Pydantic v2 on every server boundary (API, AI output, job payloads); zod remains client-side form UX only; API contract bridged to TypeScript via OpenAPI codegen (`make gen-api`, output committed)
@@ -28,6 +28,21 @@ Project commands in `.kilo/command/`: `/next` (implement the next unimplemented 
 - Prompts are versioned in-repo under `backend/app/ai/prompts/` and reviewed like code.
 - `backend/app/services/**` are pure domain logic: no FastAPI request machinery, no direct session access — explicit arguments / injected ports, so they stay unit-testable.
 - The API is the single authority; the OpenAPI schema is generated from the Pydantic models and the TS types are generated from it (`make gen-api`) — never hand-write API types.
+
+## Monorepo conventions
+
+Every fact has one home; link to it instead of copying it.
+
+- **Boundary:** `backend/` and `frontend/` never import from each other. They meet only over HTTP and through the generated `frontend/src/lib/api-client/schema.d.ts`.
+- **API shapes and enums come from the schema:** alias them as `components["schemas"]["X"]`. Never redeclare a request/response type or a role/status union on the frontend. The one sanctioned mirror is the middleware role→route map in `frontend/src/lib/auth.ts`, which must name its backend source (`backend/app/services/rbac/policy.py`).
+- **Contract changes are atomic:** a Pydantic schema change, its `make gen-api` output and the UI that uses it go in the same commit. `.gen/` is scratch and stays ignored.
+- **One entrypoint:** every command is a root `Makefile` target. README, `.kilo/command/*`, `.claude/launch.json` and CI call `make`, not the tools directly; add a target rather than documenting a raw command.
+- **Shared config exists once, at the root:** one `.gitignore` (with per-app sections) and one `.env`, documented only by `.env.example`. No per-app `.gitignore`, `.env` or `.env.example`.
+- **App config stays in its app:** backend deps and ruff/mypy/pytest config in `backend/pyproject.toml` + `uv.lock`; frontend deps and eslint/prettier/tsconfig in `frontend/`, with npm only (`package-lock.json`). No root `package.json` or `pyproject.toml`, and no second package manager's lockfile.
+- **Docs:** rules → `AGENTS.md`; plans → `.kilo/plans/`; running and deploying → `README.md`; decisions and their reasons → `docs/adr/`.
+- **Deployment (§9 task 13):** one Dockerfile per app (`backend/Dockerfile` builds the image for both `api` and `worker`); `docker-compose.yml` and `Caddyfile` at the root.
+- **CI (when added):** filter jobs by path (`backend/**`, `frontend/**`), but run `make gen-api-check` and e2e when either app changes.
+- **Commits:** scope single-app changes as `api` or `web` (e.g. `feat(api): …`); leave cross-cutting changes unscoped.
 
 ## AI gateway
 

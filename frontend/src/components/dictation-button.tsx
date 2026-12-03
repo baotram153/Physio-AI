@@ -5,10 +5,11 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { apiPostForm, ApiError } from "@/lib/api-client/client"
+import type { components } from "@/lib/api-client/schema"
 import { useJob } from "@/lib/jobs"
 import { copy } from "@/lib/copy"
 
-type UploadResult = { job_id: string }
+type UploadResult = components["schemas"]["AudioUploadResponse"]
 
 /**
  * The Request-changes mic button (plan §6.2): records a short instruction,

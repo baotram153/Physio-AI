@@ -19,8 +19,6 @@ import { apiPost, ApiError } from "@/lib/api-client/client"
 import { homeRouteForRole, type Role } from "@/lib/auth"
 import { copy } from "@/lib/copy"
 
-type LoginResponse = { id: string; email: string; role: Role; name: string | null }
-
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -42,7 +40,7 @@ function LoginForm() {
         email,
         password,
       })
-      redirectTo((user as LoginResponse).role)
+      redirectTo(user.role)
     } catch (error) {
       if (error instanceof ApiError && error.status === 429) {
         toast.error(copy.auth.login.rateLimited)

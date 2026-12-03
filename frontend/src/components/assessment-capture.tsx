@@ -8,13 +8,12 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { apiPost, apiPostForm, ApiError } from "@/lib/api-client/client"
+import type { components } from "@/lib/api-client/schema"
 import { copy } from "@/lib/copy"
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
-type AudioUploadResult = {
-  assessment_id: string
-}
+type AudioUploadResult = components["schemas"]["AudioUploadResponse"]
 
 function formatElapsed(seconds: number): string {
   const m = Math.floor(seconds / 60)
@@ -190,6 +189,12 @@ export function AssessmentCapture({
         "/api/v1/audio",
         form,
       )
+      // The schema allows a null id (prompt uploads have no assessment);
+      // purpose=assessment always sets it, but don't navigate on a bad reply.
+      if (result.assessment_id == null) {
+        toast.error(copy.common.errors.generic)
+        return
+      }
       onCreated(result.assessment_id)
     } catch (error) {
       if (error instanceof ApiError && error.status === 413) {

@@ -14,10 +14,10 @@ import {
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { apiGet, apiPost, ApiError } from "@/lib/api-client/client"
-import type { Role } from "@/lib/auth"
+import type { components } from "@/lib/api-client/schema"
 import { copy } from "@/lib/copy"
 
-type Me = { id: string; email: string; role: Role; name: string | null }
+type Me = components["schemas"]["UserPublic"]
 
 /**
  * Minimal signed-in shell for the portal route groups (plan §9 task 4).
