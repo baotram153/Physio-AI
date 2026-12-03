@@ -27,6 +27,9 @@ class Feedback(Base, UuidPrimaryKeyMixin, TimestampMixin):
     completion: Mapped[FeedbackCompletion] = mapped_column(
         Enum(FeedbackCompletion, native_enum=False), nullable=False
     )
+    # Items prescribed more than once a day record the day's sessions here —
+    # still one row per (plan_item_id, date) (plan §3).
+    sessions_done: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sets_done: Mapped[int | None] = mapped_column(Integer, nullable=True)
     reps_done: Mapped[int | None] = mapped_column(Integer, nullable=True)
     difficulty: Mapped[int | None] = mapped_column(Integer, nullable=True)

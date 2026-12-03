@@ -16,7 +16,13 @@ from app.api.v1.scope import scoped_patient
 from app.core.deps import require_role
 from app.db.session import get_session
 from app.models import AuditLog, Feedback, PlanItem, User
-from app.models.enums import UserRole
+from app.models.enums import (
+    SymptomDuration,
+    SymptomOnset,
+    SymptomResponse,
+    UserRole,
+    enum_or_none,
+)
 from app.schemas.timeline import AuditLogEntry, AuditLogPage, FeedbackEntry, FeedbackTimeline
 
 _STAFF = (UserRole.ADMIN, UserRole.CLINICIAN)
@@ -65,12 +71,13 @@ async def list_feedback(
                 patient_id=feedback.patient_id,
                 date=feedback.date,
                 completion=feedback.completion,
+                sessions_done=feedback.sessions_done,
                 sets_done=feedback.sets_done,
                 reps_done=feedback.reps_done,
                 difficulty=feedback.difficulty,
-                symptom_response=feedback.symptom_response,
-                symptom_onset=feedback.symptom_onset,
-                symptom_duration=feedback.symptom_duration,
+                symptom_response=enum_or_none(SymptomResponse, feedback.symptom_response),
+                symptom_onset=enum_or_none(SymptomOnset, feedback.symptom_onset),
+                symptom_duration=enum_or_none(SymptomDuration, feedback.symptom_duration),
                 barriers=list(feedback.barriers),
                 note=feedback.note,
                 exercise_name=_exercise_name(snapshot),

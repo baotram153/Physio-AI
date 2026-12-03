@@ -509,6 +509,7 @@ export const copy = {
       SKIPPED: "Skipped",
     },
     difficulty: "Difficulty",
+    sessions: "Sessions",
     barriers: "Barriers",
     barrierLabels: {
       MISSING_EQUIPMENT: "Missing equipment",
@@ -518,6 +519,23 @@ export const copy = {
       OTHER: "Other",
     },
     symptoms: "Symptoms",
+    // Shared with the patient feedback sheet — one home for these labels.
+    symptomLabels: {
+      NONE: "No symptoms",
+      BETTER: "Felt better",
+      SAME: "No change",
+      WORSE: "Felt worse",
+    },
+    onsetLabels: {
+      DURING: "During exercise",
+      AFTER: "After exercise",
+      NEXT_DAY: "The next day",
+    },
+    durationLabels: {
+      MINUTES: "A few minutes",
+      HOURS: "A few hours",
+      OVER_A_DAY: "More than a day",
+    },
   },
   auditTrail: {
     title: "Audit history",

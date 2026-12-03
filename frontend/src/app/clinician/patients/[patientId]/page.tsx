@@ -447,12 +447,20 @@ function FeedbackRow({ entry }: { entry: FeedbackEntry }) {
           if (typeof type !== "string") return null
           const labels = copy.feedbackTimeline.barrierLabels
           const known = type as keyof typeof labels
-          const label: string | undefined = labels[known]
-          return label ?? type
+          const label: string = labels[known] ?? type
+          return typeof barrier.note === "string" && barrier.note
+            ? `${label} (${barrier.note})`
+            : label
         })
         .filter((barrier): barrier is string => barrier !== null),
     [entry.barriers],
   )
+  const labels = copy.feedbackTimeline
+  const symptoms = [
+    entry.symptom_response ? labels.symptomLabels[entry.symptom_response] : null,
+    entry.symptom_onset ? labels.onsetLabels[entry.symptom_onset] : null,
+    entry.symptom_duration ? labels.durationLabels[entry.symptom_duration] : null,
+  ].filter((part) => part !== null)
   return (
     <li className="relative grid gap-1 pl-4">
       <span
@@ -471,16 +479,22 @@ function FeedbackRow({ entry }: { entry: FeedbackEntry }) {
           {copy.feedbackTimeline.difficulty}: {entry.difficulty}/5
         </p>
       )}
+      {entry.sessions_done && entry.sessions_done > 1 ? (
+        <p className="text-text-secondary">
+          {copy.feedbackTimeline.sessions}: {entry.sessions_done}
+        </p>
+      ) : null}
       {barriers.length > 0 && (
         <p className="text-text-secondary">
           {copy.feedbackTimeline.barriers}: {barriers.join(", ")}
         </p>
       )}
-      {entry.symptom_response && (
+      {symptoms.length > 0 && (
         <p className="text-text-secondary">
-          {copy.feedbackTimeline.symptoms}: {entry.symptom_response}
+          {copy.feedbackTimeline.symptoms}: {symptoms.join(" · ")}
         </p>
       )}
+      {entry.note && <p className="text-text-secondary">“{entry.note}”</p>}
     </li>
   )
 }

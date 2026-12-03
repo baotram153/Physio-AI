@@ -6,7 +6,12 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
-from app.models.enums import FeedbackCompletion
+from app.models.enums import (
+    FeedbackCompletion,
+    SymptomDuration,
+    SymptomOnset,
+    SymptomResponse,
+)
 
 
 class AuditLogEntry(BaseModel):
@@ -37,12 +42,13 @@ class FeedbackEntry(BaseModel):
     patient_id: uuid.UUID
     date: date
     completion: FeedbackCompletion
+    sessions_done: int | None = None
     sets_done: int | None = None
     reps_done: int | None = None
     difficulty: int | None = None
-    symptom_response: str | None = None
-    symptom_onset: str | None = None
-    symptom_duration: str | None = None
+    symptom_response: SymptomResponse | None = None
+    symptom_onset: SymptomOnset | None = None
+    symptom_duration: SymptomDuration | None = None
     barriers: list[dict[str, object]]
     note: str | None = None
     exercise_name: str | None = None

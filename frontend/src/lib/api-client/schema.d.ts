@@ -1257,18 +1257,17 @@ export interface components {
              */
             date: string;
             completion: components["schemas"]["FeedbackCompletion"];
+            /** Sessions Done */
+            sessions_done?: number | null;
             /** Sets Done */
             sets_done?: number | null;
             /** Reps Done */
             reps_done?: number | null;
             /** Difficulty */
             difficulty?: number | null;
-            /** Symptom Response */
-            symptom_response?: string | null;
-            /** Symptom Onset */
-            symptom_onset?: string | null;
-            /** Symptom Duration */
-            symptom_duration?: string | null;
+            symptom_response?: components["schemas"]["SymptomResponse"] | null;
+            symptom_onset?: components["schemas"]["SymptomOnset"] | null;
+            symptom_duration?: components["schemas"]["SymptomDuration"] | null;
             /** Barriers */
             barriers: {
                 [key: string]: unknown;
@@ -2038,6 +2037,23 @@ export interface components {
             milestone_description?: string | null;
             status: components["schemas"]["TaxonomyStatus"];
         };
+        /**
+         * SymptomDuration
+         * @enum {string}
+         */
+        SymptomDuration: "MINUTES" | "HOURS" | "OVER_A_DAY";
+        /**
+         * SymptomOnset
+         * @enum {string}
+         */
+        SymptomOnset: "DURING" | "AFTER" | "NEXT_DAY";
+        /**
+         * SymptomResponse
+         * @description How the patient's symptoms responded to the session (plan §6.2
+         *     feedback sheet). Stored as text in `feedback.symptom_response`.
+         * @enum {string}
+         */
+        SymptomResponse: "NONE" | "BETTER" | "SAME" | "WORSE";
         /**
          * TaxonomyStatus
          * @enum {string}

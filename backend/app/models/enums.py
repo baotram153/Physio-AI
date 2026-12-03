@@ -78,6 +78,28 @@ class FeedbackCompletion(enum.StrEnum):
     SKIPPED = "SKIPPED"
 
 
+class SymptomResponse(enum.StrEnum):
+    """How the patient's symptoms responded to the session (plan §6.2
+    feedback sheet). Stored as text in `feedback.symptom_response`."""
+
+    NONE = "NONE"
+    BETTER = "BETTER"
+    SAME = "SAME"
+    WORSE = "WORSE"
+
+
+class SymptomOnset(enum.StrEnum):
+    DURING = "DURING"
+    AFTER = "AFTER"
+    NEXT_DAY = "NEXT_DAY"
+
+
+class SymptomDuration(enum.StrEnum):
+    MINUTES = "MINUTES"
+    HOURS = "HOURS"
+    OVER_A_DAY = "OVER_A_DAY"
+
+
 class FeedbackBarrierType(enum.StrEnum):
     MISSING_EQUIPMENT = "MISSING_EQUIPMENT"
     UNCLEAR_INSTRUCTIONS = "UNCLEAR_INSTRUCTIONS"
@@ -89,3 +111,15 @@ class FeedbackBarrierType(enum.StrEnum):
 ILLUSTRATION_KEYS = frozenset(
     {"push", "pull", "hinge", "hold_isometric", "rotate", "brace"}
 )
+
+
+def enum_or_none[E: enum.StrEnum](enum_type: type[E], value: str | None) -> E | None:
+    """A value stored in a plain text column (e.g. feedback symptom choices)
+    back as its enum; unknown values read as None instead of failing the
+    response."""
+    if value is None:
+        return None
+    try:
+        return enum_type(value)
+    except ValueError:
+        return None
