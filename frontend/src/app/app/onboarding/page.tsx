@@ -1,12 +1,19 @@
 "use client"
 
+import { useQueryClient } from "@tanstack/react-query"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { ChipInput } from "@/components/chip-input"
+import {
+  ExperienceForm,
+  GoalsForm,
+  HistoryForm,
+  ProfileBasicsForm,
+  type FormActions,
+} from "@/components/profile-forms"
 import { SignOutButton } from "@/components/sign-out-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,8 +23,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   apiGet,
@@ -28,13 +33,10 @@ import {
 } from "@/lib/api-client/client"
 import type { components } from "@/lib/api-client/schema"
 import { copy } from "@/lib/copy"
+import { patientKeys } from "@/lib/patient-queries"
 import { cn } from "@/lib/utils"
 
 type OnboardingState = components["schemas"]["PatientOnboardingState"]
-type ProfileBody = components["schemas"]["ProfileStepRequest"]
-type HistoryBody = components["schemas"]["HistoryStepRequest"]
-type GoalsBody = components["schemas"]["GoalsStepRequest"]
-type ExperienceBody = components["schemas"]["ExperienceStepRequest"]
 
 type OnboardingPath =
   | "/api/v1/patients/me/onboarding/profile"
@@ -53,26 +55,9 @@ const STEP_KEYS = [
 
 const POLICY_VERSION = "2026-11-01"
 
-const TIMEZONES: string[] =
-  typeof Intl !== "undefined" &&
-  typeof (Intl as { supportedValuesOf?: (key: string) => string[] })
-    .supportedValuesOf === "function"
-    ? (Intl as { supportedValuesOf: (key: string) => string[] }).supportedValuesOf(
-        "timeZone",
-      )
-    : []
-
-function asString(value: unknown): string {
-  return typeof value === "string" ? value : ""
-}
-
-function asList(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === "string")
-}
-
 export default function OnboardingPage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const reducedMotion = useReducedMotion()
   const [state, setState] = useState<OnboardingState | null>(null)
   const [failed, setFailed] = useState(false)
@@ -108,6 +93,11 @@ export default function OnboardingPage() {
       try {
         const next = (await apiPut(path, body)) as OnboardingState
         setState(next)
+        // Keep the patient-app gate's cache in step, so leaving the wizard
+        // doesn't bounce off a stale "not finished" state.
+        queryClient.setQueryData(patientKeys.onboarding, next)
+        // Every step visited (skipped ones stay on the clarification list):
+        // the wizard is done and the patient app opens.
         if (next.wizard_completed) {
           toast.success(copy.onboarding.finished)
           router.replace("/app")
@@ -126,7 +116,7 @@ export default function OnboardingPage() {
         setSaving(false)
       }
     },
-    [advance, router],
+    [advance, queryClient, router],
   )
 
   if (failed) {
@@ -163,6 +153,14 @@ export default function OnboardingPage() {
   }
 
   const step = STEP_KEYS[index]
+  // Steps 3–6 offer "Skip for now" (saves the step empty → missingFields).
+  const stepActions = (onSkip: () => void, isLast = false): FormActions => ({
+    saving,
+    submitLabel: isLast ? copy.onboarding.finish : copy.onboarding.saveAndContinue,
+    savingLabel: copy.onboarding.saving,
+    secondaryLabel: copy.onboarding.skipForNow,
+    onSecondary: onSkip,
+  })
 
   return (
     <main className="flex min-h-screen flex-col items-center p-6">
@@ -208,36 +206,41 @@ export default function OnboardingPage() {
                   />
                 )}
                 {step === "profile" && (
-                  <ProfileStep
+                  <ProfileBasicsForm
                     initial={state.steps.profile ?? {}}
-                    saving={saving}
+                    actions={stepActions(() =>
+                      saveStep("/api/v1/patients/me/onboarding/profile", {}),
+                    )}
                     onSave={(body) => saveStep("/api/v1/patients/me/onboarding/profile", body)}
-                    onSkip={() => saveStep("/api/v1/patients/me/onboarding/profile", {})}
                   />
                 )}
                 {step === "history" && (
-                  <HistoryStep
+                  <HistoryForm
                     initialHistory={state.steps.history ?? {}}
                     initialLimitations={state.steps.practical_limitations ?? {}}
-                    saving={saving}
+                    actions={stepActions(() =>
+                      saveStep("/api/v1/patients/me/onboarding/history", {}),
+                    )}
                     onSave={(body) => saveStep("/api/v1/patients/me/onboarding/history", body)}
-                    onSkip={() => saveStep("/api/v1/patients/me/onboarding/history", {})}
                   />
                 )}
                 {step === "goals" && (
-                  <GoalsStep
+                  <GoalsForm
                     initial={state.steps.goals ?? {}}
-                    saving={saving}
+                    actions={stepActions(() =>
+                      saveStep("/api/v1/patients/me/onboarding/goals", {}),
+                    )}
                     onSave={(body) => saveStep("/api/v1/patients/me/onboarding/goals", body)}
-                    onSkip={() => saveStep("/api/v1/patients/me/onboarding/goals", {})}
                   />
                 )}
                 {step === "experience" && (
-                  <ExperienceStep
+                  <ExperienceForm
                     initial={state.steps.experience ?? {}}
-                    saving={saving}
+                    actions={stepActions(
+                      () => saveStep("/api/v1/patients/me/onboarding/experience", {}),
+                      true,
+                    )}
                     onSave={(body) => saveStep("/api/v1/patients/me/onboarding/experience", body)}
-                    onSkip={() => saveStep("/api/v1/patients/me/onboarding/experience", {})}
                   />
                 )}
               </CardContent>
@@ -388,304 +391,6 @@ function PolicyStep({
           {copy.common.actions.continue}
         </Button>
       </div>
-    </div>
-  )
-}
-
-function StepActions({
-  saving,
-  isLast,
-  onSave,
-  onSkip,
-}: {
-  saving: boolean
-  isLast?: boolean
-  onSave: () => void
-  onSkip: () => void
-}) {
-  return (
-    <div className="flex items-center justify-between">
-      <Button type="button" variant="ghost" onClick={onSkip} disabled={saving}>
-        {copy.onboarding.skipForNow}
-      </Button>
-      <Button type="button" onClick={onSave} disabled={saving}>
-        {saving
-          ? copy.onboarding.saving
-          : isLast
-            ? copy.onboarding.finish
-            : copy.onboarding.saveAndContinue}
-      </Button>
-    </div>
-  )
-}
-
-function ProfileStep({
-  initial,
-  saving,
-  onSave,
-  onSkip,
-}: {
-  initial: { [key: string]: unknown }
-  saving: boolean
-  onSave: (body: ProfileBody) => void
-  onSkip: () => void
-}) {
-  const [preferredName, setPreferredName] = useState(
-    asString(initial.preferred_name),
-  )
-  const [dateOfBirth, setDateOfBirth] = useState(asString(initial.date_of_birth))
-  const [timezone, setTimezone] = useState(
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
-  )
-
-  return (
-    <div className="grid gap-5">
-      <div className="grid gap-2">
-        <Label htmlFor="preferredName">
-          {copy.onboarding.steps.profile.preferredName}
-        </Label>
-        <Input
-          id="preferredName"
-          value={preferredName}
-          maxLength={200}
-          onChange={(event) => setPreferredName(event.target.value)}
-        />
-        <p className="text-sm text-muted-foreground">
-          {copy.onboarding.steps.profile.preferredNameHint}
-        </p>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="dateOfBirth">
-          {copy.onboarding.steps.profile.dateOfBirth}
-        </Label>
-        <Input
-          id="dateOfBirth"
-          type="date"
-          value={dateOfBirth}
-          onChange={(event) => setDateOfBirth(event.target.value)}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="timezone">{copy.onboarding.steps.profile.timezone}</Label>
-        <select
-          id="timezone"
-          className="h-9 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          value={timezone}
-          onChange={(event) => setTimezone(event.target.value)}
-        >
-          {TIMEZONES.map((zone) => (
-            <option key={zone} value={zone}>
-              {zone.replaceAll("_", " ")}
-            </option>
-          ))}
-        </select>
-        <p className="text-sm text-muted-foreground">
-          {copy.onboarding.steps.profile.timezoneHint}
-        </p>
-      </div>
-      <StepActions
-        saving={saving}
-        onSave={() =>
-          onSave({
-            preferred_name: preferredName,
-            date_of_birth: dateOfBirth === "" ? null : dateOfBirth,
-            timezone,
-          })
-        }
-        onSkip={onSkip}
-      />
-    </div>
-  )
-}
-
-function HistoryStep({
-  initialHistory,
-  initialLimitations,
-  saving,
-  onSave,
-  onSkip,
-}: {
-  initialHistory: { [key: string]: unknown }
-  initialLimitations: { [key: string]: unknown }
-  saving: boolean
-  onSave: (body: HistoryBody) => void
-  onSkip: () => void
-}) {
-  const structured = (initialHistory.structured ?? {}) as {
-    [key: string]: unknown
-  }
-  const [conditions, setConditions] = useState(asList(structured.conditions))
-  const [surgeries, setSurgeries] = useState(asList(structured.surgeries))
-  const [medications, setMedications] = useState(asList(structured.medications))
-  const [historyText, setHistoryText] = useState(asString(initialHistory.free_text))
-  const [limitationItems, setLimitationItems] = useState(
-    asList(initialLimitations.items),
-  )
-  const [limitationsText, setLimitationsText] = useState(
-    asString(initialLimitations.free_text),
-  )
-  const stepCopy = copy.onboarding.steps.history
-
-  return (
-    <div className="grid gap-5">
-      <div className="grid gap-2">
-        <Label>{stepCopy.conditions}</Label>
-        <ChipInput
-          values={conditions}
-          onChange={setConditions}
-          ariaLabel={stepCopy.conditions}
-          placeholder={stepCopy.conditionsHint}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label>{stepCopy.surgeries}</Label>
-        <ChipInput
-          values={surgeries}
-          onChange={setSurgeries}
-          ariaLabel={stepCopy.surgeries}
-          placeholder={stepCopy.surgeriesHint}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label>{stepCopy.medications}</Label>
-        <ChipInput
-          values={medications}
-          onChange={setMedications}
-          ariaLabel={stepCopy.medications}
-          placeholder={stepCopy.medicationsHint}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="historyText">{stepCopy.freeText}</Label>
-        <textarea
-          id="historyText"
-          className="min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          value={historyText}
-          onChange={(event) => setHistoryText(event.target.value)}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label>{stepCopy.limitationItems}</Label>
-        <ChipInput
-          values={limitationItems}
-          onChange={setLimitationItems}
-          ariaLabel={stepCopy.limitationItems}
-          placeholder={stepCopy.limitationItemsHint}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="limitationsText">{stepCopy.limitationsFreeText}</Label>
-        <textarea
-          id="limitationsText"
-          className="min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          value={limitationsText}
-          onChange={(event) => setLimitationsText(event.target.value)}
-        />
-      </div>
-      <StepActions
-        saving={saving}
-        onSave={() =>
-          onSave({
-            conditions,
-            surgeries,
-            medications,
-            history_free_text: historyText,
-            limitation_items: limitationItems,
-            limitations_free_text: limitationsText,
-          })
-        }
-        onSkip={onSkip}
-      />
-    </div>
-  )
-}
-
-function GoalsStep({
-  initial,
-  saving,
-  onSave,
-  onSkip,
-}: {
-  initial: { [key: string]: unknown }
-  saving: boolean
-  onSave: (body: GoalsBody) => void
-  onSkip: () => void
-}) {
-  const [chips, setChips] = useState(asList(initial.chips))
-  const [freeText, setFreeText] = useState(asString(initial.free_text))
-  const stepCopy = copy.onboarding.steps.goals
-
-  return (
-    <div className="grid gap-5">
-      <div className="grid gap-2">
-        <Label>{stepCopy.title}</Label>
-        <p className="text-sm text-muted-foreground">{stepCopy.chipsHint}</p>
-        <ChipInput
-          values={chips}
-          onChange={setChips}
-          suggestions={[...copy.onboarding.goalSuggestions]}
-          ariaLabel={stepCopy.title}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="goalsText">{stepCopy.freeText}</Label>
-        <textarea
-          id="goalsText"
-          className="min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          value={freeText}
-          onChange={(event) => setFreeText(event.target.value)}
-        />
-      </div>
-      <StepActions
-        saving={saving}
-        onSave={() => onSave({ chips, free_text: freeText })}
-        onSkip={onSkip}
-      />
-    </div>
-  )
-}
-
-function ExperienceStep({
-  initial,
-  saving,
-  onSave,
-  onSkip,
-}: {
-  initial: { [key: string]: unknown }
-  saving: boolean
-  onSave: (body: ExperienceBody) => void
-  onSkip: () => void
-}) {
-  const [experiences, setExperiences] = useState(asList(initial.experiences))
-  const [freeText, setFreeText] = useState(asString(initial.free_text))
-  const stepCopy = copy.onboarding.steps.experience
-
-  return (
-    <div className="grid gap-5">
-      <div className="grid gap-2">
-        <p className="text-sm text-muted-foreground">{stepCopy.chipsHint}</p>
-        <ChipInput
-          values={experiences}
-          onChange={setExperiences}
-          suggestions={[...copy.onboarding.experienceSuggestions]}
-          ariaLabel={stepCopy.title}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="experienceText">{stepCopy.freeText}</Label>
-        <textarea
-          id="experienceText"
-          className="min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          value={freeText}
-          onChange={(event) => setFreeText(event.target.value)}
-        />
-      </div>
-      <StepActions
-        saving={saving}
-        isLast
-        onSave={() => onSave({ experiences, free_text: freeText })}
-        onSkip={onSkip}
-      />
     </div>
   )
 }
