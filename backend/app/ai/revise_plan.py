@@ -34,6 +34,7 @@ from app.models import CarePlan
 from app.models.enums import AuthorType
 from app.services.plan.clamp import clamp_plan_items
 from app.services.plan.diff import compute_plan_diff
+from app.services.plan.state_machine import can_transition, transition
 
 RevisionCaller = Callable[[dict[str, object]], Awaitable[dict[str, Any]]]
 
@@ -50,6 +51,11 @@ async def run_plan_revision_job(
     care_plan = await session.get(CarePlan, care_plan_id)
     if care_plan is None:
         return {"skipped": "plan_not_found"}
+    # A plan that left the revision loop while the job was queued (a
+    # concurrent clinician approve/archive) is a no-op — stale LLM output
+    # must never overwrite clinical state (plan §2 rule 1).
+    if not can_transition(care_plan.status, "REVISION_APPLIED"):
+        return {"skipped": "plan_not_editable"}
 
     # The patient's restrictions come from the latest VERIFIED assessment —
     # the same source draft generation uses (plan §4 item 4).
@@ -99,6 +105,15 @@ async def run_plan_revision_job(
         proposals = parsed.items
         mock = False
 
+    # Re-check under a row lock now that the (possibly minutes-long) LLM call
+    # is done: the clinician may have approved or archived the plan while it
+    # ran. Approve/save take the same lock, so the two writes serialise and
+    # stale LLM output never lands on a plan that left the revision loop
+    # (plan §2 rule 1).
+    await session.refresh(care_plan, with_for_update=True)
+    if not can_transition(care_plan.status, "REVISION_APPLIED"):
+        return {"skipped": "plan_not_editable"}
+
     clamped = clamp_plan_items(proposals, catalogue)
     if not clamped.items:
         return {
@@ -121,6 +136,13 @@ async def run_plan_revision_job(
         clinician_prompt=clinician_prompt,
         diff=diff,
     )
+    # CHANGES_REQUESTED → PENDING_REVIEW once the revision lands (plan §3.1
+    # state machine; belt-and-braces — the early bail ensured editability).
+    if can_transition(care_plan.status, "REVISION_APPLIED"):
+        care_plan.status = transition(care_plan.status, "REVISION_APPLIED")
+    # Bump the optimistic-lock version: a clinician holding a stale snapshot
+    # must hit the 409 reload prompt rather than overwrite this revision.
+    care_plan.version += 1
     return {
         "mock": mock,
         "items": item_summaries(clamped.items, exercises_by_id),

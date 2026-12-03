@@ -13,6 +13,7 @@ Two routers in this module:
 """
 
 import uuid
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -24,12 +25,15 @@ from app.core.config import get_settings
 from app.core.deps import caller_clinic_ids, require_role
 from app.db.session import get_session
 from app.models import (
+    Assessment,
+    CarePlan,
     ConsentRecord,
     Patient,
     PatientInvitation,
     User,
 )
-from app.models.enums import UserRole
+from app.models.enums import CarePlanStatus, UserRole
+from app.schemas.dashboard import PatientDashboardEntry
 from app.schemas.patient import (
     ExperienceStepRequest,
     GoalsStepRequest,
@@ -138,7 +142,7 @@ async def _save_step(
             ZoneInfo(timezone)
         except (ZoneInfoNotFoundError, ValueError) as exc:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Unknown timezone",
             ) from exc
         patient.timezone = timezone
@@ -289,6 +293,80 @@ def _summary(patient: Patient, name: str | None, email: str | None) -> PatientSu
         timezone=patient.timezone,
         created_at=patient.created_at,
     )
+
+
+@manage_router.get("/dashboard", response_model=list[PatientDashboardEntry])
+async def patient_dashboard(
+    _staff: User = Depends(require_role(*_PATIENT_MANAGERS)),
+    session: AsyncSession = Depends(get_session),
+) -> list[PatientDashboardEntry]:
+    """The clinician dashboard rows (plan §6.2): patient list with the data
+    the status chips need — onboarding state, latest assessment status, live
+    plan status, and needs-review-by-date surfacing (plan §5: plans never
+    auto-expire; the dashboard flags them)."""
+    user = _staff
+    clinic_ids = await caller_clinic_ids(session, user)
+    if not clinic_ids:
+        return []
+
+    rows = await session.execute(
+        select(Patient, User.name, User.email, PatientInvitation.patient_name)
+        .outerjoin(User, Patient.user_id == User.id)
+        .outerjoin(PatientInvitation, PatientInvitation.patient_id == Patient.id)
+        .where(Patient.clinic_id.in_(clinic_ids))
+        .order_by(Patient.created_at)
+    )
+    patients = [
+        (patient, name or invitation_name, email)
+        for patient, name, email, invitation_name in rows
+    ]
+    patient_ids = [patient.id for patient, _, _ in patients]
+
+    # Latest assessment per patient (IN_PROGRESS sorts last by recency — the
+    # "latest" is by created_at descending, reduced in Python).
+    latest_assessments: dict[uuid.UUID, Assessment] = {}
+    if patient_ids:
+        for assessment in await session.scalars(
+            select(Assessment)
+            .where(Assessment.patient_id.in_(patient_ids))
+            .order_by(Assessment.created_at.desc())
+        ):
+            latest_assessments.setdefault(assessment.patient_id, assessment)
+
+    live_plans: dict[uuid.UUID, CarePlan] = {}
+    if patient_ids:
+        for plan in await session.scalars(
+            select(CarePlan)
+            .where(
+                CarePlan.patient_id.in_(patient_ids),
+                CarePlan.status != CarePlanStatus.ARCHIVED,
+            )
+            .order_by(CarePlan.created_at.desc())
+        ):
+            live_plans.setdefault(plan.patient_id, plan)
+
+    today = datetime.now(UTC).date()
+    entries: list[PatientDashboardEntry] = []
+    for patient, name, email in patients:
+        latest = latest_assessments.get(patient.id)
+        live = live_plans.get(patient.id)
+        entries.append(
+            PatientDashboardEntry(
+                **_summary(patient, name, email).model_dump(),
+                latest_assessment_id=latest.id if latest else None,
+                latest_assessment_status=latest.status if latest else None,
+                plan_id=live.id if live else None,
+                plan_status=live.status if live else None,
+                review_date=live.review_date if live else None,
+                needs_review=bool(
+                    live is not None
+                    and live.status in (CarePlanStatus.APPROVED, CarePlanStatus.PAUSED)
+                    and live.review_date is not None
+                    and live.review_date <= today
+                ),
+            )
+        )
+    return entries
 
 
 @manage_router.get("", response_model=list[PatientSummary])

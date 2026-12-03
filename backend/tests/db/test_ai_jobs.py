@@ -38,6 +38,7 @@ from app.models.enums import (
     JobStatus,
     JobType,
     TaxonomyStatus,
+    TranscriptSource,
 )
 
 pytestmark = pytest.mark.db
@@ -412,11 +413,14 @@ async def test_soap_extraction_mock_writes_assessment(
 ) -> None:
     from app.ai.fixtures import mock_soap_extraction
 
+    # Extraction only writes IN_PROGRESS assessments — a late job must
+    # never clobber clinician-edited or verified SOAP fields.
     _, assessment = await make_verified_assessment_with_audio(
         db_session,
         clinic=clinics[0],
         clinician=clinician_a,
         audio_key="audio/none",
+        status=AssessmentStatus.IN_PROGRESS,
     )
     assessment_id = assessment.id
     record = JobRecord(
@@ -704,3 +708,375 @@ async def test_extraction_transitions_in_progress_to_awaiting_verification(
     assert refreshed.extraction_meta is not None
     # Taxonomy suggestions persisted for the SOAP editor preselection.
     assert refreshed.extraction_meta["pathwayName"] == "Patellofemoral pain"
+
+
+# --- Stale-job guards (reflection round 1) ---------------------------------------
+
+
+async def test_stale_revision_job_never_writes_approved_plan(
+    db_session: AsyncSession,
+    queue_app: Any,
+    worker_session_factory: Any,
+    clinics: Any,
+    clinician_a: Any,
+) -> None:
+    """LLM output must never overwrite clinical state (plan §2 rule 1): a
+    revision job that lands after the clinician approved is a no-op."""
+    clinic_id = clinics[0].id
+    for name in ("Published A", "Published B", "Published C", "Published D"):
+        await _exercise(db_session, name=name)
+
+    patient, assessment = await _complete_verified_assessment(
+        db_session,
+        clinic=clinics[0],
+        clinician=clinician_a,
+        transcript_text="Knee pain descending stairs.",
+    )
+    care_plan = CarePlan(
+        patient_id=patient.id,
+        clinician_id=clinician_a.id,
+        status=CarePlanStatus.PENDING_REVIEW,
+    )
+    db_session.add(care_plan)
+    await db_session.flush()
+    care_plan_id = care_plan.id
+    draft_record = JobRecord(
+        type=JobType.PLAN_DRAFT,
+        mock_mode=True,
+        clinic_id=clinic_id,
+        assessment_id=assessment.id,
+        care_plan_id=care_plan_id,
+    )
+    db_session.add(draft_record)
+    await db_session.commit()
+    patient_id, draft_record_id = patient.id, draft_record.id
+
+    # The draft lands normally (revision #1).
+    await _defer(
+        queue_app,
+        "plan_draft",
+        draft_record_id,
+        patient_id=str(patient_id),
+        care_plan_id=str(care_plan_id),
+    )
+    async with queue_app.open_async() as opened:
+        await drain_queue(opened, db_session)
+
+    await db_session.rollback()
+    db_session.expire_all()
+    care_plan = await db_session.get(CarePlan, care_plan_id)
+    assert care_plan is not None
+    items_before = list(
+        await db_session.scalars(
+            select(PlanItem).where(
+                PlanItem.care_plan_id == care_plan_id, PlanItem.is_active.is_(True)
+            )
+        )
+    )
+    version_before = care_plan.version
+    assert len(items_before) == 3
+
+    # The clinician approves while a revision job is in flight…
+    care_plan.status = CarePlanStatus.APPROVED
+    await db_session.commit()
+
+    revision_record = JobRecord(
+        type=JobType.PLAN_REVISION,
+        mock_mode=True,
+        clinic_id=clinic_id,
+        care_plan_id=care_plan_id,
+    )
+    db_session.add(revision_record)
+    await db_session.commit()
+    revision_record_id = revision_record.id
+
+    await _defer(
+        queue_app,
+        "plan_revision",
+        revision_record_id,
+        care_plan_id=str(care_plan_id),
+        clinician_prompt=CLINICIAN_PROMPT,
+    )
+    async with queue_app.open_async() as opened:
+        await drain_queue(opened, db_session)
+
+    await db_session.rollback()
+    db_session.expire_all()
+    row = await db_session.get(JobRecord, revision_record_id)
+    assert row is not None
+    assert row.status == JobStatus.SUCCEEDED
+    assert row.result == {"skipped": "plan_not_editable"}
+
+    # Nothing was written: same items, same version, still APPROVED, and no
+    # revision #2.
+    refreshed = await db_session.get(CarePlan, care_plan_id)
+    assert refreshed is not None
+    assert refreshed.status is CarePlanStatus.APPROVED
+    assert refreshed.version == version_before
+    items_after = list(
+        await db_session.scalars(
+            select(PlanItem).where(
+                PlanItem.care_plan_id == care_plan_id, PlanItem.is_active.is_(True)
+            )
+        )
+    )
+    assert {item.id for item in items_after} == {item.id for item in items_before}
+    revisions = list(
+        await db_session.scalars(
+            select(PlanRevision).where(PlanRevision.care_plan_id == care_plan_id)
+        )
+    )
+    assert len(revisions) == 1
+
+
+async def test_ai_jobs_bump_optimistic_lock_version(
+    db_session: AsyncSession,
+    queue_app: Any,
+    worker_session_factory: Any,
+    clinics: Any,
+    clinician_a: Any,
+) -> None:
+    """A clinician holding a stale snapshot must hit the 409 reload prompt
+    after an AI draft lands, never silently overwrite it."""
+    for name in ("Published A", "Published B", "Published C", "Published D"):
+        await _exercise(db_session, name=name)
+
+    patient, assessment = await _complete_verified_assessment(
+        db_session,
+        clinic=clinics[0],
+        clinician=clinician_a,
+        transcript_text="Knee pain descending stairs.",
+    )
+    care_plan = CarePlan(
+        patient_id=patient.id,
+        clinician_id=clinician_a.id,
+        status=CarePlanStatus.DRAFT,
+    )
+    db_session.add(care_plan)
+    await db_session.flush()
+    care_plan_id = care_plan.id
+    record = JobRecord(
+        type=JobType.PLAN_DRAFT,
+        mock_mode=True,
+        clinic_id=clinics[0].id,
+        assessment_id=assessment.id,
+        care_plan_id=care_plan_id,
+    )
+    db_session.add(record)
+    await db_session.commit()
+    patient_id, record_id = patient.id, record.id
+
+    await _defer(
+        queue_app,
+        "plan_draft",
+        record_id,
+        patient_id=str(patient_id),
+        care_plan_id=str(care_plan_id),
+    )
+    async with queue_app.open_async() as opened:
+        await drain_queue(opened, db_session)
+
+    await db_session.rollback()
+    db_session.expire_all()
+    refreshed = await db_session.get(CarePlan, care_plan_id)
+    assert refreshed is not None
+    assert refreshed.version == 2
+    assert refreshed.status is CarePlanStatus.PENDING_REVIEW
+
+
+async def test_prompt_stt_deletes_audio_after_success(
+    db_session: AsyncSession,
+    queue_app: Any,
+    worker_session_factory: Any,
+    clinics: Any,
+    clinician_a: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Dictation audio (purpose=prompt) has no assessment lifecycle to purge
+    it — the STT job deletes the raw object once the text is delivered."""
+    from tests.db.helpers import FakeStorage
+
+    audio_key = f"audio/{uuid.uuid4()}"
+    fake_storage = FakeStorage({audio_key: b"prompt-audio"})
+    monkeypatch.setattr(jobs_tasks, "get_storage", lambda: fake_storage)
+
+    transcript = Transcript(
+        source=TranscriptSource.RECORDING,
+        audio_object_key=audio_key,
+        audio_content_type="audio/webm",
+    )
+    db_session.add(transcript)
+    await db_session.flush()
+    record = JobRecord(
+        type=JobType.STT,
+        mock_mode=True,
+        clinic_id=clinics[0].id,
+    )
+    db_session.add(record)
+    await db_session.commit()
+    transcript_id = transcript.id
+
+    await _defer(
+        queue_app,
+        "stt",
+        record.id,
+        transcript_id=str(transcript_id),
+        include_text=True,
+    )
+    async with queue_app.open_async() as opened:
+        await drain_queue(opened, db_session)
+
+    await db_session.rollback()
+    db_session.expire_all()
+    refreshed = await db_session.get(Transcript, transcript_id)
+    assert refreshed is not None
+    assert refreshed.audio_object_key is None
+    assert refreshed.text is not None and len(refreshed.text) > 0
+    assert audio_key not in fake_storage.objects
+
+
+async def test_stale_extraction_job_never_writes_non_in_progress_assessment(
+    db_session: AsyncSession,
+    queue_app: Any,
+    worker_session_factory: Any,
+    clinics: Any,
+    clinician_a: Any,
+) -> None:
+    """A late extraction must never clobber clinician-edited SOAP fields on
+    an assessment that already left IN_PROGRESS (plan §2 rule 1)."""
+    _, assessment = await make_verified_assessment_with_audio(
+        db_session,
+        clinic=clinics[0],
+        clinician=clinician_a,
+        audio_key="audio/none",
+        status=AssessmentStatus.AWAITING_VERIFICATION,
+        transcript_text="Clinician-edited notes.",
+    )
+    assessment.subjective = {"content": "Manual notes.", "source": "manual"}
+    assessment_id = assessment.id
+    record = JobRecord(
+        type=JobType.SOAP_EXTRACTION,
+        mock_mode=True,
+        clinic_id=clinics[0].id,
+        assessment_id=assessment_id,
+    )
+    db_session.add(record)
+    await db_session.commit()
+    record_id = record.id
+
+    await _defer(queue_app, "soap_extraction", record_id, assessment_id=str(assessment_id))
+    async with queue_app.open_async() as opened:
+        await drain_queue(opened, db_session)
+
+    await db_session.rollback()
+    db_session.expire_all()
+    row = await db_session.get(JobRecord, record_id)
+    assert row is not None
+    assert row.status == JobStatus.SUCCEEDED
+    assert row.result == {"skipped": "assessment_not_in_progress"}
+
+    refreshed = await db_session.get(Assessment, assessment_id)
+    assert refreshed is not None
+    assert refreshed.status is AssessmentStatus.AWAITING_VERIFICATION
+    assert refreshed.subjective == {"content": "Manual notes.", "source": "manual"}
+
+
+# --- Mid-call approval race (task 8 verification) --------------------------------
+
+
+async def test_revision_job_never_writes_plan_approved_during_llm_call(
+    db_session: AsyncSession,
+    worker_session_factory: Any,
+    clinics: Any,
+    clinician_a: Any,
+) -> None:
+    """The window the start-of-job guard cannot see: the clinician approves
+    while the gateway call is still in flight. The job re-checks the plan
+    under a row lock before writing, so the late LLM output is dropped and
+    never reaches the now patient-visible plan (plan §2 rule 1)."""
+    from app.ai.generate_plan import run_plan_draft_job
+    from app.ai.revise_plan import run_plan_revision_job
+
+    for name in ("Published A", "Published B", "Published C", "Published D"):
+        await _exercise(db_session, name=name)
+    patient, _assessment = await _complete_verified_assessment(
+        db_session,
+        clinic=clinics[0],
+        clinician=clinician_a,
+        transcript_text="Knee pain descending stairs.",
+    )
+    care_plan = CarePlan(
+        patient_id=patient.id,
+        clinician_id=clinician_a.id,
+        status=CarePlanStatus.DRAFT,
+    )
+    db_session.add(care_plan)
+    await db_session.flush()
+    # Revision #1 (mock draft), then the clinician requests changes.
+    await run_plan_draft_job(
+        db_session, patient_id=patient.id, care_plan_id=care_plan.id, generate=None
+    )
+    care_plan.status = CarePlanStatus.CHANGES_REQUESTED
+    await db_session.commit()
+    care_plan_id = care_plan.id
+    items_before = {
+        row.id
+        for row in await db_session.scalars(
+            select(PlanItem).where(
+                PlanItem.care_plan_id == care_plan_id, PlanItem.is_active.is_(True)
+            )
+        )
+    }
+    assert items_before
+    revised_exercise_id = await _exercise_id_by_name(db_session, "Published D")
+
+    async def approve_while_thinking(payload: dict[str, object]) -> dict[str, Any]:
+        # A different session (the clinician's request) approves and commits
+        # while the job is still waiting on the gateway.
+        async with worker_session_factory() as clinician_session:
+            plan = await clinician_session.get(CarePlan, care_plan_id)
+            assert plan is not None
+            plan.status = CarePlanStatus.APPROVED
+            plan.version += 1
+            await clinician_session.commit()
+        return {
+            "items": [
+                {
+                    "exercise_id": str(revised_exercise_id),
+                    "dosage": {"sets": 2, "reps": 8, "rest_seconds": 60},
+                    "schedule_days": [0, 2, 4],
+                    "rationale": "Revised after the clinician already approved.",
+                    "protocol_references": [],
+                }
+            ]
+        }
+
+    async with worker_session_factory() as job_session:
+        result = await run_plan_revision_job(
+            job_session,
+            care_plan_id=care_plan_id,
+            clinician_prompt=CLINICIAN_PROMPT,
+            revise=approve_while_thinking,
+        )
+        await job_session.commit()
+
+    assert result == {"skipped": "plan_not_editable"}
+    db_session.expire_all()
+    refreshed = await db_session.get(CarePlan, care_plan_id)
+    assert refreshed is not None
+    assert refreshed.status is CarePlanStatus.APPROVED
+    items_after = {
+        row.id
+        for row in await db_session.scalars(
+            select(PlanItem).where(
+                PlanItem.care_plan_id == care_plan_id, PlanItem.is_active.is_(True)
+            )
+        )
+    }
+    assert items_after == items_before
+    revisions = list(
+        await db_session.scalars(
+            select(PlanRevision).where(PlanRevision.care_plan_id == care_plan_id)
+        )
+    )
+    assert len(revisions) == 1

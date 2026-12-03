@@ -269,3 +269,78 @@ async def test_list_patients_returns_clinic_patients(
     rows = response.json()
     assert [row["id"] for row in rows] == [str(patient.id)]
     assert rows[0]["email"] == patient_user.email
+
+
+# --- Reflection round 3: timezone alias + seed-survival regressions -------------
+
+
+async def test_profile_step_accepts_iana_alias_timezones(
+    client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    clinic: Clinic,
+) -> None:
+    """Browser timezone dropdowns (Intl.supportedValuesOf) emit CLDR names —
+    legacy IANA aliases like Asia/Saigon. The profile step must accept them
+    (the tzdata package supplies the backward-compat links)."""
+    patient_user, _patient = await _make_patient(db_session, clinic)
+    await db_session.commit()
+    await _login(client, patient_user.email)
+
+    for alias in ("Asia/Saigon", "Asia/Calcutta", "Europe/Kiev"):
+        response = await client.put(
+            "/api/v1/patients/me/onboarding/profile",
+            json={"preferred_name": None, "date_of_birth": None, "timezone": alias},
+        )
+        assert response.status_code == 200, f"{alias}: {response.text}"
+
+
+async def test_completed_patient_with_consent_survives_profile_save(
+    client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    clinic: Clinic,
+) -> None:
+    """The seeded demo patient (COMPLETED + accepted consent) must not be
+    downgraded by a later onboarding save — the recompute requires the
+    consent record, so it must exist (regression: seed used to omit it)."""
+    from datetime import UTC, datetime
+
+    from app.models import ConsentRecord
+
+    patient_user, patient = await _make_patient(db_session, clinic)
+    patient.onboarding_status = OnboardingStatus.COMPLETED
+    patient.onboarding_state = {
+        "savedSteps": ["profile", "history", "goals", "experience"]
+    }
+    patient.profile = {"preferred_name": "Complete"}
+    patient.history = {"structured": {"conditions": []}, "free_text": "ok"}
+    patient.goals = {"chips": ["Return to sport"], "free_text": ""}
+    patient.practical_limitations = {"items": [], "free_text": ""}
+    patient.previous_exercise_history = {
+        "experiences": ["Stationary cycling"],
+        "free_text": "",
+    }
+    patient.missing_fields = []
+    db_session.add(
+        ConsentRecord(
+            user_id=patient_user.id,
+            policy_version="2026-11-01",
+            accepted_at=datetime.now(UTC),
+            payload={"test": True},
+        )
+    )
+    await db_session.commit()
+    await _login(client, patient_user.email)
+
+    response = await client.put(
+        "/api/v1/patients/me/onboarding/profile",
+        json={"preferred_name": "Still complete", "date_of_birth": None, "timezone": "UTC"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["onboarding_status"] == "COMPLETED"
+    patient_id = patient.id
+    await db_session.rollback()
+    db_session.expire_all()
+    refreshed = await db_session.get(Patient, patient_id)
+    assert refreshed is not None
+    assert refreshed.onboarding_status is OnboardingStatus.COMPLETED

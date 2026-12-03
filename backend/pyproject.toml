@@ -8,6 +8,8 @@ dependencies = [
     "alembic>=1.14",
     "argon2-cffi>=23.1",
     "asyncpg>=0.30",
+    # Multipart form parsing for the audio upload route (plan §6.3).
+    "python-multipart>=0.0.20",
     "fastapi>=0.115",
     # The Procrastinate *queue schema* is applied by the pinned Alembic
     # migration `d9c4b170e8a2` (it asserts the exact installed version);
@@ -18,6 +20,7 @@ dependencies = [
     "pydantic[email]>=2.7",
     "sqlalchemy[asyncio]>=2.0.36",
     "uvicorn[standard]>=0.34",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]
@@ -52,6 +55,7 @@ select = ["E", "W", "F", "I", "UP", "B", "C4", "SIM", "RUF"]
 extend-immutable-calls = [
     "fastapi.Depends",
     "fastapi.Security",
+    "fastapi.Query",
     "app.core.deps.require_role",
 ]
 

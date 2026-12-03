@@ -46,6 +46,12 @@ async def run_soap_extraction_job(
     assessment = await session.get(Assessment, assessment_id)
     if assessment is None:
         return {"skipped": "assessment_not_found"}
+    if assessment.status is not AssessmentStatus.IN_PROGRESS:
+        # The pipeline moved on (or the clinician verified) while this job
+        # was queued — stale AI output must never overwrite clinician-edited
+        # SOAP fields (plan §2 rule 1). Mirrors the API's extract endpoint,
+        # which only accepts IN_PROGRESS assessments.
+        return {"skipped": "assessment_not_in_progress"}
     if not assessment.transcript_id:
         return {"skipped": "no_transcript"}
 

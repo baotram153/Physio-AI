@@ -10,6 +10,8 @@ from typing import Any
 DEMO_PASSWORD = "Demo1234!"
 DEMO_CLINIC_NAME = "Meridian Physiotherapy"
 DEMO_CLINIC_TIMEZONE = "America/New_York"
+# Consent policy version the onboarding UI presents (frontend POLICY_VERSION).
+DEMO_POLICY_VERSION = "2026-11-01"
 
 DEMO_USERS: list[dict[str, str]] = [
     {"email": "admin@demo.physio.ai", "name": "Alex Morgan", "role": "ADMIN"},

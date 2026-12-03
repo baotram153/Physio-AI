@@ -39,6 +39,15 @@ class Settings(BaseSettings):
     def _normalize_environment(cls, value: str) -> str:
         return value.strip().lower()
 
+    @field_validator("hy_llm_api_key")
+    @classmethod
+    def _blank_api_key_is_absent(cls, value: str | None) -> str | None:
+        # `.env.example` ships `HY_LLM_API_KEY=` — an empty value must mean
+        # "no key" (mock mode), not a key of "" sent to the gateway.
+        if value is None or not value.strip():
+            return None
+        return value.strip()
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"

@@ -313,6 +313,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Patient Dashboard
+         * @description The clinician dashboard rows (plan §6.2): patient list with the data
+         *     the status chips need — onboarding state, latest assessment status, live
+         *     plan status, and needs-review-by-date surfacing (plan §5: plans never
+         *     auto-expire; the dashboard flags them).
+         */
+        get: operations["patient_dashboard_api_v1_patients_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients": {
         parameters: {
             query?: never;
@@ -339,6 +362,352 @@ export interface paths {
         };
         /** Get Patient */
         get: operations["get_patient_api_v1_patients__patient_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Audio */
+        post: operations["upload_audio_api_v1_audio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assessments */
+        get: operations["list_assessments_api_v1_assessments_get"];
+        put?: never;
+        /**
+         * Create Assessment
+         * @description The paste capture flow: transcript text pasted directly — no audio,
+         *     no STT; extraction runs immediately (plan §6.2).
+         */
+        post: operations["create_assessment_api_v1_assessments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments/{assessment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assessment */
+        get: operations["get_assessment_api_v1_assessments__assessment_id__get"];
+        /**
+         * Update Assessment
+         * @description Partial SOAP-editor save. VERIFIED never regresses; the edit is
+         *     audited as EDIT_ASSESSMENT (plan §5).
+         */
+        put: operations["update_assessment_api_v1_assessments__assessment_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments/{assessment_id}/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extract Assessment
+         * @description (Re)enqueue the SOAP-extraction job — the retry path for a failed
+         *     job, and the manual-continue path after an STT failure (the extraction
+         *     job degrades to the all-fields-manual fallback, plan §5).
+         */
+        post: operations["extract_assessment_api_v1_assessments__assessment_id__extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assessments/{assessment_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Assessment
+         * @description The clinician Verify action (plan §3): AWAITING_VERIFICATION →
+         *     terminal VERIFIED, audited, and the audio purge job enqueued when raw
+         *     audio still exists (plan §4 item 5).
+         */
+        post: operations["verify_assessment_api_v1_assessments__assessment_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Care Plans */
+        get: operations["list_care_plans_api_v1_care_plans_get"];
+        put?: never;
+        /**
+         * Create Care Plan
+         * @description Start the plan flow: a new draft is blocked while another plan is
+         *     mid-review (DRAFT/PENDING_REVIEW/CHANGES_REQUESTED) for the patient —
+         *     but allowed alongside an APPROVED/PAUSED plan, which the new approval
+         *     supersedes (plan §3.1).
+         */
+        post: operations["create_care_plan_api_v1_care_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/{care_plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Care Plan */
+        get: operations["get_care_plan_api_v1_care_plans__care_plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/{care_plan_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Plan Items
+         * @description Snapshot-on-every-save (plan §3): a clinician item save writes a new
+         *     PlanRevision (author CLINICIAN), brings the PlanItems in line, and bumps
+         *     the optimistic-lock version. Dosage is clamped to the catalogue's
+         *     prescription parameters with violations surfaced for review.
+         */
+        put: operations["save_plan_items_api_v1_care_plans__care_plan_id__items_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/{care_plan_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Plan Draft
+         * @description Start the AI draft job. The required-information gate (plan §4, spec
+         *     flow step 4) blocks generation here — and again inside the job — until
+         *     the clinician resolves the gaps.
+         */
+        post: operations["generate_plan_draft_api_v1_care_plans__care_plan_id__draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/{care_plan_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Plan Revision
+         * @description Alternative flow 6: the clinician's natural-language instruction.
+         *     Moves the plan to CHANGES_REQUESTED; the AI revision job (diff computed
+         *     server-side) brings it back to PENDING_REVIEW. No hard cap on iterations
+         *     (plan §5).
+         */
+        post: operations["request_plan_revision_api_v1_care_plans__care_plan_id__revisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/{care_plan_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Care Plan
+         * @description Approve in a SINGLE transaction (plan §3.1): optimistic-lock check →
+         *     archive any other live plan of the patient → APPROVED + immutable
+         *     PlanApproval row. Even a bypassing bug cannot produce two live plans
+         *     (the partial unique index backs this up).
+         */
+        post: operations["approve_care_plan_api_v1_care_plans__care_plan_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/{care_plan_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Care Plan */
+        post: operations["pause_care_plan_api_v1_care_plans__care_plan_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-plans/{care_plan_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Care Plan */
+        post: operations["resume_care_plan_api_v1_care_plans__care_plan_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exercises */
+        get: operations["list_exercises_api_v1_exercises_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pathways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Pathways */
+        get: operations["list_pathways_api_v1_pathways_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Feedback
+         * @description The clinician's feedback timeline for one patient (plan §6.2).
+         */
+        get: operations["list_feedback_api_v1_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Audit Logs
+         * @description Read-only, filterable audit viewer (plan §6.2). Clinicians must scope
+         *     their query to one of their own patients; admins may browse freely.
+         */
+        get: operations["list_audit_logs_api_v1_audit_logs_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -382,6 +751,355 @@ export interface components {
             role: components["schemas"]["UserRole"];
             /** Clinic Id */
             clinic_id?: string | null;
+        };
+        /**
+         * AssessmentCreateRequest
+         * @description The paste capture flow (plan §6.2): transcript text pasted directly —
+         *     no audio, no STT; the extraction job runs straight away.
+         */
+        AssessmentCreateRequest: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * AssessmentCreated
+         * @description Response of the paste-creation route: the new assessment plus the
+         *     extraction job the UI polls.
+         */
+        AssessmentCreated: {
+            /**
+             * Assessment Id
+             * Format: uuid
+             */
+            assessment_id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Mock Mode */
+            mock_mode: boolean;
+        };
+        /**
+         * AssessmentDetail
+         * @description The full assessment for the SOAP editor. The SOAP JSONB blobs keep
+         *     their stored camelCase convention ({content, source, confidence,
+         *     needsManualInput}) — the generated TS types mirror it.
+         */
+        AssessmentDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Clinician Id
+             * Format: uuid
+             */
+            clinician_id: string;
+            status: components["schemas"]["AssessmentStatus"];
+            /** Pathway Name */
+            pathway_name?: string | null;
+            /** Stage Name */
+            stage_name?: string | null;
+            /** Missing Fields */
+            missing_fields: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            transcript?: components["schemas"]["TranscriptPublic"] | null;
+            latest_job?: components["schemas"]["JobSnapshot"] | null;
+            /** Subjective */
+            subjective: {
+                [key: string]: unknown;
+            };
+            /** Objective */
+            objective: {
+                [key: string]: unknown;
+            };
+            /** Assessment */
+            assessment: {
+                [key: string]: unknown;
+            };
+            /** Plan */
+            plan: {
+                [key: string]: unknown;
+            };
+            /** Restrictions */
+            restrictions: {
+                [key: string]: unknown;
+            }[];
+            /** Pathway Id */
+            pathway_id?: string | null;
+            /** Stage Id */
+            stage_id?: string | null;
+            /** Extraction Meta */
+            extraction_meta?: {
+                [key: string]: unknown;
+            } | null;
+            /** Verified At */
+            verified_at?: string | null;
+            /** Verified By */
+            verified_by?: string | null;
+        };
+        /**
+         * AssessmentStatus
+         * @enum {string}
+         */
+        AssessmentStatus: "IN_PROGRESS" | "AWAITING_VERIFICATION" | "VERIFIED";
+        /** AssessmentSummary */
+        AssessmentSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Clinician Id
+             * Format: uuid
+             */
+            clinician_id: string;
+            status: components["schemas"]["AssessmentStatus"];
+            /** Pathway Name */
+            pathway_name?: string | null;
+            /** Stage Name */
+            stage_name?: string | null;
+            /** Missing Fields */
+            missing_fields: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * AssessmentUpdateRequest
+         * @description Partial SOAP-editor save. `None` fields are left untouched; a provided
+         *     field is overwritten with manual provenance. VERIFIED is terminal — a
+         *     later edit is allowed and audited but never regresses the status.
+         */
+        AssessmentUpdateRequest: {
+            subjective?: components["schemas"]["SoapFieldInput"] | null;
+            objective?: components["schemas"]["SoapFieldInput"] | null;
+            assessment?: components["schemas"]["SoapFieldInput"] | null;
+            plan?: components["schemas"]["SoapFieldInput"] | null;
+            /** Restrictions */
+            restrictions?: components["schemas"]["RestrictionInput"][] | null;
+            /** Pathway Id */
+            pathway_id?: string | null;
+            /** Stage Id */
+            stage_id?: string | null;
+        };
+        /**
+         * AudioUploadResponse
+         * @description `POST /api/v1/audio` — the stored object key (unguessable, never a
+         *     filename), the created transcript, and the STT job to poll. For
+         *     `purpose=assessment` an IN_PROGRESS assessment is created and linked.
+         */
+        AudioUploadResponse: {
+            /** Object Key */
+            object_key: string;
+            /**
+             * Transcript Id
+             * Format: uuid
+             */
+            transcript_id: string;
+            /** Assessment Id */
+            assessment_id?: string | null;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Mock Mode */
+            mock_mode: boolean;
+        };
+        /**
+         * AuditLogEntry
+         * @description Read-only audit viewer row. Payloads carry IDs and counts only —
+         *     never content (no PHI, plan §3).
+         */
+        AuditLogEntry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Actor Id */
+            actor_id?: string | null;
+            /** Actor Role */
+            actor_role?: string | null;
+            /** Action */
+            action: string;
+            /** Target Type */
+            target_type?: string | null;
+            /** Target Id */
+            target_id?: string | null;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AuditLogPage */
+        AuditLogPage: {
+            /** Entries */
+            entries: components["schemas"]["AuditLogEntry"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * AuthorType
+         * @enum {string}
+         */
+        AuthorType: "AI" | "CLINICIAN";
+        /** Body_upload_audio_api_v1_audio_post */
+        Body_upload_audio_api_v1_audio_post: {
+            /** File */
+            file: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "assessment" | "prompt";
+            /** Patient Id */
+            patient_id?: string | null;
+            /**
+             * Source
+             * @default upload
+             * @enum {string}
+             */
+            source: "recording" | "upload";
+        };
+        /**
+         * CarePlanDetail
+         * @description Everything the plan-review page renders: active items, the full
+         *     revision history, the approval record, and the cumulative diff
+         *     (revision #1 → current items — the net effect of the whole
+         *     request-changes conversation, plan §3).
+         */
+        CarePlanDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Clinician Id
+             * Format: uuid
+             */
+            clinician_id: string;
+            status: components["schemas"]["CarePlanStatus"];
+            /** Review Date */
+            review_date?: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Items */
+            items: components["schemas"]["PlanItemOut"][];
+            /** Revisions */
+            revisions: components["schemas"]["PlanRevisionOut"][];
+            latest_approval?: components["schemas"]["PlanApprovalOut"] | null;
+            cumulative_diff?: components["schemas"]["PlanDiff"] | null;
+            /** Required Missing */
+            required_missing: string[];
+            /**
+             * Mock Mode
+             * @default false
+             */
+            mock_mode: boolean;
+        };
+        /**
+         * CarePlanStatus
+         * @enum {string}
+         */
+        CarePlanStatus: "DRAFT" | "PENDING_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PAUSED" | "ARCHIVED";
+        /** CarePlanSummary */
+        CarePlanSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Clinician Id
+             * Format: uuid
+             */
+            clinician_id: string;
+            status: components["schemas"]["CarePlanStatus"];
+            /** Review Date */
+            review_date?: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ClampViolation */
+        ClampViolation: {
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "unknown_exercise" | "unpublished_exercise" | "duplicate_exercise" | "dosage_clamped";
+            /** Field */
+            field?: string | null;
+            /** Proposed */
+            proposed?: number | null;
+            /** Clamped */
+            clamped?: number | null;
         };
         /** ClinicCreateRequest */
         ClinicCreateRequest: {
@@ -435,6 +1153,68 @@ export interface components {
              */
             accepted_at: string;
         };
+        /** DiffCounts */
+        DiffCounts: {
+            /**
+             * Added
+             * @default 0
+             */
+            added: number;
+            /**
+             * Removed
+             * @default 0
+             */
+            removed: number;
+            /**
+             * Changed
+             * @default 0
+             */
+            changed: number;
+            /**
+             * Unchanged
+             * @default 0
+             */
+            unchanged: number;
+        };
+        /**
+         * ExercisePublic
+         * @description A catalogue entry for the exercise picker (PUBLISHED only — draft and
+         *     archived exercises never enter a plan, plan §5).
+         */
+        ExercisePublic: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Description */
+            description?: string | null;
+            /** Body Regions */
+            body_regions: string[];
+            /** Instructions */
+            instructions: string[];
+            /** Illustration Key */
+            illustration_key: string;
+            /** Equipment */
+            equipment: string[];
+            /** Precautions */
+            precautions: string[];
+            /** Evidence References */
+            evidence_references: string[];
+            status: components["schemas"]["ExerciseStatus"];
+            /** Version */
+            version: number;
+            prescription: components["schemas"]["PrescriptionPublic"];
+        };
+        /**
+         * ExerciseStatus
+         * @enum {string}
+         */
+        ExerciseStatus: "DRAFT" | "PUBLISHED" | "ARCHIVED";
         /**
          * ExperienceStepRequest
          * @description Step 6 — previous exercise experience.
@@ -444,6 +1224,78 @@ export interface components {
             experiences?: string[];
             /** Free Text */
             free_text?: string;
+        };
+        /**
+         * FeedbackCompletion
+         * @enum {string}
+         */
+        FeedbackCompletion: "FULL" | "PARTIAL" | "SKIPPED";
+        /**
+         * FeedbackEntry
+         * @description One logged feedback row for the clinician's feedback timeline
+         *     (plan §6.2 patient detail).
+         */
+        FeedbackEntry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Plan Item Id
+             * Format: uuid
+             */
+            plan_item_id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            completion: components["schemas"]["FeedbackCompletion"];
+            /** Sets Done */
+            sets_done?: number | null;
+            /** Reps Done */
+            reps_done?: number | null;
+            /** Difficulty */
+            difficulty?: number | null;
+            /** Symptom Response */
+            symptom_response?: string | null;
+            /** Symptom Onset */
+            symptom_onset?: string | null;
+            /** Symptom Duration */
+            symptom_duration?: string | null;
+            /** Barriers */
+            barriers: {
+                [key: string]: unknown;
+            }[];
+            /** Note */
+            note?: string | null;
+            /** Exercise Name */
+            exercise_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** FeedbackTimeline */
+        FeedbackTimeline: {
+            /** Entries */
+            entries: components["schemas"]["FeedbackEntry"][];
+        };
+        /** FieldChange */
+        FieldChange: {
+            /** Field */
+            field: string;
+            /** Old */
+            old?: unknown;
+            /** New */
+            new?: unknown;
         };
         /**
          * GoalsStepRequest
@@ -608,6 +1460,55 @@ export interface components {
             /** Link */
             link: string;
         };
+        /** ItemChange */
+        ItemChange: {
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /** Exercise Name */
+            exercise_name?: string | null;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "removed" | "changed" | "unchanged";
+            /** Fields */
+            fields?: components["schemas"]["FieldChange"][];
+        };
+        /**
+         * JobAcceptedResponse
+         * @description Response of endpoints that start an async job: the JobRecord id to
+         *     poll plus the single mock-mode flag (plan §4).
+         */
+        JobAcceptedResponse: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Mock Mode */
+            mock_mode: boolean;
+        };
+        /**
+         * JobSnapshot
+         * @description The assessment's most recent JobRecord — what the processing state
+         *     renders and polls (queue internals never exposed, plan §3).
+         */
+        JobSnapshot: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["JobType"];
+            status: components["schemas"]["JobStatus"];
+            /** Mock Mode */
+            mock_mode: boolean;
+            /** Error Code */
+            error_code?: string | null;
+        };
         /**
          * JobStatus
          * @enum {string}
@@ -690,6 +1591,72 @@ export interface components {
             experience?: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * PathwayPublic
+         * @description A pathway with its ordered stages — the SOAP editor's taxonomy
+         *     selectors. Assessment rows keep their own snapshots, so taxonomy edits
+         *     never mutate history (plan §3).
+         */
+        PathwayPublic: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Body Region */
+            body_region: string;
+            /** Description */
+            description?: string | null;
+            status: components["schemas"]["TaxonomyStatus"];
+            /** Stages */
+            stages: components["schemas"]["StagePublic"][];
+        };
+        /** PatientDashboardEntry */
+        PatientDashboardEntry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Clinic Id
+             * Format: uuid
+             */
+            clinic_id: string;
+            /** Assigned Clinician Id */
+            assigned_clinician_id?: string | null;
+            /** User Id */
+            user_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Email */
+            email?: string | null;
+            onboarding_status: components["schemas"]["OnboardingStatus"];
+            /** Missing Fields */
+            missing_fields: string[];
+            /** Timezone */
+            timezone: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Latest Assessment Id */
+            latest_assessment_id?: string | null;
+            latest_assessment_status?: components["schemas"]["AssessmentStatus"] | null;
+            /** Plan Id */
+            plan_id?: string | null;
+            plan_status?: components["schemas"]["CarePlanStatus"] | null;
+            /** Review Date */
+            review_date?: string | null;
+            /**
+             * Needs Review
+             * @default false
+             */
+            needs_review: boolean;
         };
         /**
          * PatientDetail
@@ -793,6 +1760,224 @@ export interface components {
              */
             created_at: string;
         };
+        /** PlanApprovalOut */
+        PlanApprovalOut: {
+            /**
+             * Approved By
+             * Format: uuid
+             */
+            approved_by: string;
+            /**
+             * Approved At
+             * Format: date-time
+             */
+            approved_at: string;
+            /** Snapshot Revision Id */
+            snapshot_revision_id?: string | null;
+        };
+        /** PlanApprovalRequest */
+        PlanApprovalRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /** Review Date */
+            review_date?: string | null;
+        };
+        /** PlanCreateRequest */
+        PlanCreateRequest: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+        };
+        /** PlanDiff */
+        PlanDiff: {
+            /** Items */
+            items?: components["schemas"]["ItemChange"][];
+            counts?: components["schemas"]["DiffCounts"];
+        };
+        /** PlanDosage */
+        PlanDosage: {
+            /** Sets */
+            sets: number;
+            /** Reps */
+            reps: number;
+            /** Hold Seconds */
+            hold_seconds?: number | null;
+            /** Rest Seconds */
+            rest_seconds: number;
+            /** Sessions Per Day */
+            sessions_per_day?: number | null;
+        };
+        /**
+         * PlanItemInput
+         * @description One item in the manual builder / inline editor payload. Dosage is
+         *     clamped to the catalogue's prescription parameters server-side.
+         */
+        PlanItemInput: {
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            dosage: components["schemas"]["PlanDosage"];
+            /** Schedule Days */
+            schedule_days: number[];
+            /** Rationale */
+            rationale: string;
+            /** Cautions */
+            cautions?: string[];
+            /** Progression Note */
+            progression_note?: string | null;
+        };
+        /** PlanItemOut */
+        PlanItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /** Exercise Name */
+            exercise_name: string;
+            /** Exercise Snapshot */
+            exercise_snapshot: {
+                [key: string]: unknown;
+            };
+            /** Dosage */
+            dosage: {
+                [key: string]: unknown;
+            };
+            /** Schedule Days */
+            schedule_days: number[];
+            /** Rationale */
+            rationale?: string | null;
+            /** Cautions */
+            cautions?: string | null;
+            /** Progression Note */
+            progression_note?: string | null;
+            /** Order */
+            order: number;
+        };
+        /**
+         * PlanItemsUpdateRequest
+         * @description Optimistic-locked item save: `expected_version` must match the
+         *     CarePlan's current version or the save is rejected with 409 (plan §3.1).
+         */
+        PlanItemsUpdateRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /** Items */
+            items: components["schemas"]["PlanItemInput"][];
+        };
+        /** PlanRevisionOut */
+        PlanRevisionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision Number */
+            revision_number: number;
+            author_type: components["schemas"]["AuthorType"];
+            /** Clinician Prompt */
+            clinician_prompt?: string | null;
+            diff?: components["schemas"]["PlanDiff"] | null;
+            /** Item Count */
+            item_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * PlanRevisionRequest
+         * @description Alternative flow 6: the clinician's natural-language instruction.
+         */
+        PlanRevisionRequest: {
+            /** Prompt */
+            prompt: string;
+        };
+        /**
+         * PlanSaveResponse
+         * @description Manual-builder/inline-edit save result: the updated plan plus the
+         *     clamp violations the clinician should review (plan §4).
+         */
+        PlanSaveResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Clinician Id
+             * Format: uuid
+             */
+            clinician_id: string;
+            status: components["schemas"]["CarePlanStatus"];
+            /** Review Date */
+            review_date?: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Items */
+            items: components["schemas"]["PlanItemOut"][];
+            /** Revisions */
+            revisions: components["schemas"]["PlanRevisionOut"][];
+            latest_approval?: components["schemas"]["PlanApprovalOut"] | null;
+            cumulative_diff?: components["schemas"]["PlanDiff"] | null;
+            /** Required Missing */
+            required_missing: string[];
+            /**
+             * Mock Mode
+             * @default false
+             */
+            mock_mode: boolean;
+            /** Violations */
+            violations: components["schemas"]["ClampViolation"][];
+        };
+        /**
+         * PrescriptionPublic
+         * @description The clamping boundary — steppers in the plan editor are bounded by
+         *     these values.
+         */
+        PrescriptionPublic: {
+            /** Min Sets */
+            min_sets: number;
+            /** Max Sets */
+            max_sets: number;
+            /** Min Reps */
+            min_reps: number;
+            /** Max Reps */
+            max_reps: number;
+            /** Min Hold Seconds */
+            min_hold_seconds?: number | null;
+            /** Max Hold Seconds */
+            max_hold_seconds?: number | null;
+            /** Min Rest Seconds */
+            min_rest_seconds: number;
+            /** Max Rest Seconds */
+            max_rest_seconds: number;
+        };
         /**
          * ProfileStepRequest
          * @description Step 3 — profile basics.
@@ -805,6 +1990,75 @@ export interface components {
             /** Timezone */
             timezone?: string | null;
         };
+        /** RestrictionInput */
+        RestrictionInput: {
+            /** Kind */
+            kind: string;
+            /** Detail */
+            detail?: string | null;
+        };
+        /**
+         * SoapFieldInput
+         * @description One SOAP field as edited by the clinician. `not_available` sets the
+         *     explicit not-available marker the required-info gate honours (plan §4).
+         */
+        SoapFieldInput: {
+            /**
+             * Content
+             * @default
+             */
+            content: string;
+            /**
+             * Not Available
+             * @default false
+             */
+            not_available: boolean;
+        };
+        /** StagePublic */
+        StagePublic: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Pathway Id
+             * Format: uuid
+             */
+            pathway_id: string;
+            /** Order */
+            order: number;
+            /** Name */
+            name: string;
+            /** Milestone Description */
+            milestone_description?: string | null;
+            status: components["schemas"]["TaxonomyStatus"];
+        };
+        /**
+         * TaxonomyStatus
+         * @enum {string}
+         */
+        TaxonomyStatus: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+        /** TranscriptPublic */
+        TranscriptPublic: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            source: components["schemas"]["TranscriptSource"];
+            /** Duration Seconds */
+            duration_seconds?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Has Audio */
+            has_audio: boolean;
+        };
+        /**
+         * TranscriptSource
+         * @enum {string}
+         */
+        TranscriptSource: "RECORDING" | "UPLOAD" | "PASTE";
         /** UserPublic */
         UserPublic: {
             /**
@@ -1447,6 +2701,26 @@ export interface operations {
             };
         };
     };
+    patient_dashboard_api_v1_patients_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientDashboardEntry"][];
+                };
+            };
+        };
+    };
     list_patients_api_v1_patients_get: {
         parameters: {
             query?: never;
@@ -1485,6 +2759,630 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_audio_api_v1_audio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_audio_api_v1_audio_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioUploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assessments_api_v1_assessments_get: {
+        parameters: {
+            query: {
+                patient_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_assessment_api_v1_assessments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assessment_api_v1_assessments__assessment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_assessment_api_v1_assessments__assessment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extract_assessment_api_v1_assessments__assessment_id__extract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_assessment_api_v1_assessments__assessment_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_care_plans_api_v1_care_plans_get: {
+        parameters: {
+            query: {
+                patient_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_care_plan_api_v1_care_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_care_plan_api_v1_care_plans__care_plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                care_plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_plan_items_api_v1_care_plans__care_plan_id__items_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                care_plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanItemsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSaveResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_plan_draft_api_v1_care_plans__care_plan_id__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                care_plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_plan_revision_api_v1_care_plans__care_plan_id__revisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                care_plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_care_plan_api_v1_care_plans__care_plan_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                care_plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_care_plan_api_v1_care_plans__care_plan_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                care_plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_care_plan_api_v1_care_plans__care_plan_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                care_plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlanSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exercises_api_v1_exercises_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExercisePublic"][];
+                };
+            };
+        };
+    };
+    list_pathways_api_v1_pathways_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathwayPublic"][];
+                };
+            };
+        };
+    };
+    list_feedback_api_v1_feedback_get: {
+        parameters: {
+            query: {
+                patient_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackTimeline"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_audit_logs_api_v1_audit_logs_get: {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+                action?: string | null;
+                actor_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPage"];
                 };
             };
             /** @description Validation Error */

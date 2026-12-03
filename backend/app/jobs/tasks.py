@@ -87,7 +87,12 @@ async def audio_purge_task(context: JobContext, job_record_id: str, assessment_i
     pass_context=True,
     retry=RetryStrategy(max_attempts=MAX_RETRY_ATTEMPTS),
 )
-async def stt_task(context: JobContext, job_record_id: str, transcript_id: str) -> None:
+async def stt_task(
+    context: JobContext,
+    job_record_id: str,
+    transcript_id: str,
+    include_text: bool = False,
+) -> None:
     attempts = context.job.attempts if context.job else 0
     await run_tracked_job(
         session_factory=async_session_factory,
@@ -99,6 +104,7 @@ async def stt_task(context: JobContext, job_record_id: str, transcript_id: str) 
             get_storage(),
             transcript_id=uuid.UUID(transcript_id),
             transcribe=_transcribe_or_none(),
+            include_text=include_text,
         ),
     )
 

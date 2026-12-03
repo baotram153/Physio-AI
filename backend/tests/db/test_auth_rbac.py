@@ -180,6 +180,51 @@ async def test_logout_invalidates_session_immediately(
     assert (await client.get("/api/v1/auth/me")).status_code == 401
 
 
+async def test_stale_session_401_clears_cookies(
+    client: httpx.AsyncClient,
+) -> None:
+    """A cookie whose Session row no longer exists (expired, revoked, or a
+    reseeded database) must be cleared by the 401 itself — otherwise the
+    frontend middleware (cookie-presence check) replays it forever and the
+    user can never reach the login form again."""
+    client.cookies.set("physio_session", "stale-token", domain="testserver")
+    client.cookies.set("physio_role", "PATIENT", domain="testserver")
+
+    response = await client.get("/api/v1/auth/me")
+    assert response.status_code == 401
+    set_cookies = response.headers.get_list("set-cookie")
+    assert any(
+        cookie.startswith("physio_session=") and "Max-Age=0" in cookie
+        for cookie in set_cookies
+    )
+    assert any(
+        cookie.startswith("physio_role=") and "Max-Age=0" in cookie
+        for cookie in set_cookies
+    )
+
+
+async def test_failed_login_does_not_clear_valid_cookies(
+    client: httpx.AsyncClient, users: dict[str, User]
+) -> None:
+    """A bad login attempt (e.g. a stale login tab racing the middleware
+    redirect) must never delete the caller's still-valid session cookies —
+    only session-dependency 401s clear them."""
+    assert (await _login(client, users["ADMIN"].email)).status_code == 200
+    client.cookies.set("physio_role", "ADMIN", domain="testserver")
+
+    bad_login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": users["ADMIN"].email, "password": "wrong-password"},
+    )
+    assert bad_login.status_code == 401
+    set_cookies = bad_login.headers.get_list("set-cookie")
+    assert not any(cookie.startswith("physio_session=") for cookie in set_cookies)
+    assert not any(cookie.startswith("physio_role=") for cookie in set_cookies)
+
+    # The valid session is untouched.
+    assert (await client.get("/api/v1/auth/me")).status_code == 200
+
+
 async def test_login_rate_limited_after_failures(
     client: httpx.AsyncClient, users: dict[str, User]
 ) -> None:

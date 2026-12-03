@@ -41,6 +41,7 @@ from app.models.enums import AssessmentStatus, AuthorType
 from app.services.plan.clamp import clamp_plan_items
 from app.services.plan.diff import compute_plan_diff
 from app.services.plan.items import PlanItemData
+from app.services.plan.state_machine import can_transition, transition
 from app.services.required_info import ensure_required_info
 
 DraftCaller = Callable[[dict[str, object]], Awaitable[dict[str, Any]]]
@@ -152,13 +153,18 @@ async def run_plan_draft_job(
     """Generate a plan draft. `generate=None` selects mock mode.
 
     Raises RequiredInfoMissingError when the gate blocks generation (the
-    job wiring maps it to the REQUIRED_INFO_MISSING machine code)."""
+    job wiring maps it to the REQUIRED_INFO_MISSING machine code). A plan
+    that left the editable states while the job was queued (concurrent
+    clinician approve/archive) is a no-op — stale LLM output must never
+    overwrite clinical state (plan §2 rule 1)."""
     from app.models import Patient
 
     patient = await session.get(Patient, patient_id)
     care_plan = await session.get(CarePlan, care_plan_id)
     if patient is None or care_plan is None:
         return {"skipped": "patient_or_plan_not_found"}
+    if not can_transition(care_plan.status, "GENERATE_DRAFT"):
+        return {"skipped": "plan_not_editable"}
 
     assessment = await latest_verified_assessment(session, patient_id)
     ensure_required_info(
@@ -206,6 +212,14 @@ async def run_plan_draft_job(
         proposals = parsed.items
         mock = False
 
+    # Re-check under a row lock now that the LLM call is done: the clinician
+    # may have approved or archived the plan while it ran. Approve/save take
+    # the same lock, so stale LLM output never lands on a plan that left the
+    # editable states (plan §2 rule 1).
+    await session.refresh(care_plan, with_for_update=True)
+    if not can_transition(care_plan.status, "GENERATE_DRAFT"):
+        return {"skipped": "plan_not_editable"}
+
     clamped = clamp_plan_items(proposals, catalogue)
     if not clamped.items:
         # Every proposal was rejected by post-validation.
@@ -230,6 +244,15 @@ async def run_plan_draft_job(
             exercise_names={e.exercise_id: e.name for e in catalogue},
         ),
     )
+    # A draft now awaits clinician review (plan §3.1 state machine — the
+    # same pure module the API layer uses). The guard is belt-and-braces:
+    # the early bail above already ensured the plan is editable.
+    if can_transition(care_plan.status, "GENERATE_DRAFT"):
+        care_plan.status = transition(care_plan.status, "GENERATE_DRAFT")
+    # The optimistic-lock version bumps so a clinician holding a stale
+    # snapshot (unsaved edits made while this job ran) is reloaded via the
+    # 409 conflict instead of silently overwriting the AI result.
+    care_plan.version += 1
     return {
         "mock": mock,
         "items": item_summaries(clamped.items, exercises_by_id),

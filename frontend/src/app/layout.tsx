@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { DM_Sans, Newsreader } from "next/font/google"
 import { MotionConfig } from "motion/react"
 import { MeshBackground } from "@/components/mesh-background"
+import { Providers } from "@/components/providers"
 import { Toaster } from "@/components/ui/sonner"
 import "./globals.css"
 
@@ -38,7 +39,7 @@ export default function RootLayout({
       >
         <MotionConfig reducedMotion="user">
           <MeshBackground />
-          {children}
+          <Providers>{children}</Providers>
           <Toaster />
         </MotionConfig>
       </body>

@@ -33,6 +33,7 @@ from app.models import (
     CarePlan,
     Clinic,
     ClinicMember,
+    ConsentRecord,
     Exercise,
     Pathway,
     Patient,
@@ -216,6 +217,28 @@ async def seed(session: AsyncSession) -> bool:
         missing_fields=[],
     )
     session.add(patient)
+    # The onboarding-status computation requires an accepted consent record —
+    # without one, any later onboarding save would downgrade the seeded
+    # COMPLETED patient back to the policy step.
+    consent_record = ConsentRecord(
+        user_id=patient_user.id,
+        policy_version=seed_data.DEMO_POLICY_VERSION,
+        payload={"seeded": True},
+    )
+    session.add(consent_record)
+    await session.flush()
+    # The consent route records ACCEPT_POLICY — mirror it so the demo audit
+    # trail matches production conventions (the other seed events do too).
+    session.add(
+        AuditLog(
+            actor_id=patient_user.id,
+            actor_role=UserRole.PATIENT.value,
+            action="ACCEPT_POLICY",
+            target_type="consent_record",
+            target_id=str(consent_record.id),
+            payload={"seeded": True},
+        )
+    )
     await session.flush()
 
     # --- Demo assessment (VERIFIED) -------------------------------------------

@@ -20,3 +20,11 @@ class JobStatusResponse(BaseModel):
     error_code: str | None = None
     retry_count: int = Field(ge=0)
     result: dict[str, object] | None = None
+
+
+class JobAcceptedResponse(BaseModel):
+    """Response of endpoints that start an async job: the JobRecord id to
+    poll plus the single mock-mode flag (plan §4)."""
+
+    job_id: uuid.UUID
+    mock_mode: bool

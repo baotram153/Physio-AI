@@ -1,11 +1,13 @@
 "use client"
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { ChipInput } from "@/components/chip-input"
+import { SignOutButton } from "@/components/sign-out-button"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -113,7 +115,11 @@ export default function OnboardingPage() {
         }
         advance()
       } catch (error) {
-        if (!(error instanceof ApiError && error.status === 401)) {
+        if (error instanceof ApiError && error.status === 401) {
+          // The session cookie is gone (expired/cleared) — send the patient
+          // to sign in rather than silently dropping their save.
+          setFailed(true)
+        } else {
           toast.error(copy.common.errors.generic)
         }
       } finally {
@@ -127,7 +133,16 @@ export default function OnboardingPage() {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
         <Card className="w-full max-w-md">
-          <CardContent className="pt-6">{copy.auth.errors.sessionExpired}</CardContent>
+          <CardContent className="grid gap-4 pt-6">
+            <p>{copy.auth.errors.sessionExpired}</p>
+            <Button
+              render={<Link href="/login" />}
+              nativeButton={false}
+              className="justify-self-start"
+            >
+              {copy.auth.login.submit}
+            </Button>
+          </CardContent>
         </Card>
       </main>
     )
@@ -152,11 +167,14 @@ export default function OnboardingPage() {
   return (
     <main className="flex min-h-screen flex-col items-center p-6">
       <div className="w-full max-w-lg flex-1 py-8">
-        <header className="mb-6">
-          <h1 className="text-display-2 text-foreground">
-            {copy.onboarding.title}
-          </h1>
-          <p className="mt-1 text-text-secondary">{copy.onboarding.subtitle}</p>
+        <header className="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-display-2 text-foreground">
+              {copy.onboarding.title}
+            </h1>
+            <p className="mt-1 text-text-secondary">{copy.onboarding.subtitle}</p>
+          </div>
+          <SignOutButton />
         </header>
 
         <ProgressRail index={index} />
@@ -186,6 +204,7 @@ export default function OnboardingPage() {
                   <PolicyStep
                     accepted={state.consent_accepted}
                     onDone={advance}
+                    onSessionExpired={() => setFailed(true)}
                   />
                 )}
                 {step === "profile" && (
@@ -292,9 +311,11 @@ function IntroStep({ onDone }: { onDone: () => void }) {
 function PolicyStep({
   accepted,
   onDone,
+  onSessionExpired,
 }: {
   accepted: boolean
   onDone: () => void
+  onSessionExpired: () => void
 }) {
   const [reachedBottom, setReachedBottom] = useState(accepted)
   const [checked, setChecked] = useState(accepted)
@@ -315,7 +336,10 @@ function PolicyStep({
       toast.success(copy.onboarding.steps.policy.accepted)
       onDone()
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) {
+      if (error instanceof ApiError && error.status === 401) {
+        // The session cookie is gone — surface it instead of swallowing.
+        onSessionExpired()
+      } else {
         toast.error(copy.common.errors.generic)
       }
     }

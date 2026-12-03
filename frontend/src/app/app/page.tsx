@@ -27,11 +27,15 @@ export default function PatientAppPage() {
         }
       })
       .catch((error) => {
-        // 404 = signed in as a role without a patient record; anything else
-        // falls through to the shell's session-expired handling.
-        if (!cancelled && error instanceof ApiError && error.status === 404) {
-          setReady(true)
+        if (cancelled) return
+        if (error instanceof ApiError && error.status === 401) {
+          // No live session behind the cookie — back to the login screen.
+          router.replace("/login")
+          return
         }
+        // 404 = signed in as a role without a patient record; any other
+        // error falls through to the shell's session-expired handling.
+        setReady(true)
       })
     return () => {
       cancelled = true
