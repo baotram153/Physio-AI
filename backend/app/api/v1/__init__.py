@@ -9,6 +9,7 @@ from app.api.v1.catalogue import exercises_router, pathways_router
 from app.api.v1.consent import router as consent_router
 from app.api.v1.invitations import manage_router, public_router
 from app.api.v1.jobs import router as jobs_router
+from app.api.v1.patient_app import router as patient_app_router
 from app.api.v1.patients import manage_router as patients_manage_router
 from app.api.v1.patients import patient_router
 from app.api.v1.timeline import audit_router, feedback_router
@@ -33,3 +34,5 @@ api_router.include_router(exercises_router)
 api_router.include_router(pathways_router)
 api_router.include_router(feedback_router)
 api_router.include_router(audit_router)
+# Patient app (plan §9 task 9): the signed-in patient's own program.
+api_router.include_router(patient_app_router)

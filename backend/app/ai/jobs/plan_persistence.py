@@ -25,43 +25,11 @@ from app.models import Exercise, PlanItem, PlanRevision
 from app.models.enums import AuthorType
 from app.services.plan.clamp import CatalogueExercise, PrescriptionParameters
 from app.services.plan.diff import PlanDiff
-from app.services.plan.items import PlanDosage, PlanItemData
-
-
-def dosage_to_json(dosage: PlanDosage) -> dict[str, object]:
-    """The PlanItem dosage JSONB shape: camelCase keys (plan §3)."""
-    value: dict[str, object] = {
-        "sets": dosage.sets,
-        "reps": dosage.reps,
-        "restSeconds": dosage.rest_seconds,
-    }
-    if dosage.hold_seconds is not None:
-        value["holdSeconds"] = dosage.hold_seconds
-    if dosage.sessions_per_day is not None:
-        value["sessionsPerDay"] = dosage.sessions_per_day
-    return value
-
-
-def dosage_from_json(raw: object) -> PlanDosage | None:
-    """Parse the PlanItem dosage JSONB back into the canonical model."""
-    if not isinstance(raw, dict):
-        return None
-    try:
-        return PlanDosage(
-            sets=int(raw["sets"]),
-            reps=int(raw["reps"]),
-            rest_seconds=int(raw["restSeconds"]),
-            hold_seconds=(
-                int(raw["holdSeconds"]) if raw.get("holdSeconds") is not None else None
-            ),
-            sessions_per_day=(
-                int(raw["sessionsPerDay"])
-                if raw.get("sessionsPerDay") is not None
-                else None
-            ),
-        )
-    except (KeyError, TypeError, ValueError):
-        return None
+from app.services.plan.items import (
+    PlanItemData,
+    dosage_from_json,
+    dosage_to_json,
+)
 
 
 def plan_item_to_data(item: PlanItem) -> PlanItemData | None:

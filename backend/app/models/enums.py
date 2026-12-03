@@ -108,9 +108,19 @@ class FeedbackBarrierType(enum.StrEnum):
     OTHER = "OTHER"
 
 
-ILLUSTRATION_KEYS = frozenset(
-    {"push", "pull", "hinge", "hold_isometric", "rotate", "brace"}
-)
+class IllustrationKey(enum.StrEnum):
+    """Movement patterns of the parameterized SVG rig (plan §3). The frontend
+    rig derives its pattern map from the generated type of this enum."""
+
+    PUSH = "push"
+    PULL = "pull"
+    HINGE = "hinge"
+    HOLD_ISOMETRIC = "hold_isometric"
+    ROTATE = "rotate"
+    BRACE = "brace"
+
+
+ILLUSTRATION_KEYS = frozenset(key.value for key in IllustrationKey)
 
 
 def enum_or_none[E: enum.StrEnum](enum_type: type[E], value: str | None) -> E | None:

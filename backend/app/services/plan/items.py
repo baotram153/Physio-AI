@@ -38,3 +38,41 @@ class PlanItemData(BaseModel):
         if any(day < 0 or day > 6 for day in value):
             raise ValueError("schedule_days entries must be 0-6 (Monday-Sunday)")
         return value
+
+
+def dosage_to_json(dosage: PlanDosage) -> dict[str, object]:
+    """The PlanItem dosage JSONB shape: camelCase keys (plan §3). The one
+    home of the stored shape — the AI plan jobs write through it and the
+    patient app reads through `dosage_from_json`."""
+    value: dict[str, object] = {
+        "sets": dosage.sets,
+        "reps": dosage.reps,
+        "restSeconds": dosage.rest_seconds,
+    }
+    if dosage.hold_seconds is not None:
+        value["holdSeconds"] = dosage.hold_seconds
+    if dosage.sessions_per_day is not None:
+        value["sessionsPerDay"] = dosage.sessions_per_day
+    return value
+
+
+def dosage_from_json(raw: object) -> PlanDosage | None:
+    """Parse the PlanItem dosage JSONB back into the canonical model."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        return PlanDosage(
+            sets=int(raw["sets"]),
+            reps=int(raw["reps"]),
+            rest_seconds=int(raw["restSeconds"]),
+            hold_seconds=(
+                int(raw["holdSeconds"]) if raw.get("holdSeconds") is not None else None
+            ),
+            sessions_per_day=(
+                int(raw["sessionsPerDay"])
+                if raw.get("sessionsPerDay") is not None
+                else None
+            ),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None

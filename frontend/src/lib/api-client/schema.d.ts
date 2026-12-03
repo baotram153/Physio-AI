@@ -716,6 +716,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/me/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Today
+         * @description The Today view: exercises scheduled on the patient-local weekday, each
+         *     with the feedback already logged for today (if any).
+         */
+        get: operations["get_today_api_v1_patients_me_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/me/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Plan
+         * @description The full approved plan (the UI groups items by weekday) plus the
+         *     review-date banner state and the clinician attribution.
+         */
+        get: operations["get_my_plan_api_v1_patients_me_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/me/feedback/{plan_item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Log Feedback
+         * @description Log (or re-log) today's session for one plan item.
+         *
+         *     One row per `(plan_item_id, date)` — enforced by the DB unique index and
+         *     written as an atomic upsert, so a double-submit or a replayed offline
+         *     draft updates the day's row instead of duplicating it. The date is the
+         *     patient-local day, computed here.
+         */
+        put: operations["log_feedback_api_v1_patients_me_feedback__plan_item_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/me/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My History
+         * @description The History tab: a 28-day heat-strip of patient-local days plus the
+         *     feedback timeline (most recent first). Feedback references the PlanItem
+         *     it was logged against, so history survives plan revisions.
+         */
+        get: operations["get_my_history_api_v1_patients_me_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -1225,6 +1314,17 @@ export interface components {
             /** Free Text */
             free_text?: string;
         };
+        /** FeedbackBarrier */
+        FeedbackBarrier: {
+            type: components["schemas"]["FeedbackBarrierType"];
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * FeedbackBarrierType
+         * @enum {string}
+         */
+        FeedbackBarrierType: "MISSING_EQUIPMENT" | "UNCLEAR_INSTRUCTIONS" | "PAIN" | "TIME" | "OTHER";
         /**
          * FeedbackCompletion
          * @enum {string}
@@ -1282,6 +1382,31 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * FeedbackLogRequest
+         * @description One session log from the feedback sheet. There is deliberately no
+         *     `date`: the server computes the patient-local day (plan §3).
+         */
+        FeedbackLogRequest: {
+            completion: components["schemas"]["FeedbackCompletion"];
+            /** Expected Date */
+            expected_date?: string | null;
+            /** Sessions Done */
+            sessions_done?: number | null;
+            /** Sets Done */
+            sets_done?: number | null;
+            /** Reps Done */
+            reps_done?: number | null;
+            /** Difficulty */
+            difficulty?: number | null;
+            symptom_response?: components["schemas"]["SymptomResponse"] | null;
+            symptom_onset?: components["schemas"]["SymptomOnset"] | null;
+            symptom_duration?: components["schemas"]["SymptomDuration"] | null;
+            /** Barriers */
+            barriers?: components["schemas"]["FeedbackBarrier"][];
+            /** Note */
+            note?: string | null;
+        };
         /** FeedbackTimeline */
         FeedbackTimeline: {
             /** Entries */
@@ -1322,6 +1447,23 @@ export interface components {
             environment: string;
         };
         /**
+         * HistoryDay
+         * @description One cell of the History heat-strip (patient-local day).
+         */
+        HistoryDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Full */
+            full: number;
+            /** Partial */
+            partial: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /**
          * HistoryStepRequest
          * @description Step 4 — medical history & practical limitations.
          */
@@ -1339,6 +1481,13 @@ export interface components {
             /** Limitations Free Text */
             limitations_free_text?: string;
         };
+        /**
+         * IllustrationKey
+         * @description Movement patterns of the parameterized SVG rig (plan §3). The frontend
+         *     rig derives its pattern map from the generated type of this enum.
+         * @enum {string}
+         */
+        IllustrationKey: "push" | "pull" | "hinge" | "hold_isometric" | "rotate" | "brace";
         /** InvitationConsumeRequest */
         InvitationConsumeRequest: {
             /** Token */
@@ -1712,6 +1861,84 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * PatientExercise
+         * @description The exercise as it was when the plan was approved (the PlanItem's
+         *     version snapshot — catalogue edits never mutate a live plan).
+         */
+        PatientExercise: {
+            /** Name */
+            name: string;
+            /** Category */
+            category?: string | null;
+            illustration_key?: components["schemas"]["IllustrationKey"] | null;
+            /** Instructions */
+            instructions: string[];
+            /** Precautions */
+            precautions: string[];
+            /** Equipment */
+            equipment: string[];
+        };
+        /** PatientFeedbackOut */
+        PatientFeedbackOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Plan Item Id
+             * Format: uuid
+             */
+            plan_item_id: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            completion: components["schemas"]["FeedbackCompletion"];
+            /** Sessions Done */
+            sessions_done?: number | null;
+            /** Sets Done */
+            sets_done?: number | null;
+            /** Reps Done */
+            reps_done?: number | null;
+            /** Difficulty */
+            difficulty?: number | null;
+            symptom_response?: components["schemas"]["SymptomResponse"] | null;
+            symptom_onset?: components["schemas"]["SymptomOnset"] | null;
+            symptom_duration?: components["schemas"]["SymptomDuration"] | null;
+            /** Barriers */
+            barriers: components["schemas"]["FeedbackBarrier"][];
+            /** Note */
+            note?: string | null;
+            /** Exercise Name */
+            exercise_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PatientHistory */
+        PatientHistory: {
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Timezone */
+            timezone: string;
+            /** Days */
+            days: components["schemas"]["HistoryDay"][];
+            /** Entries */
+            entries: components["schemas"]["PatientFeedbackOut"][];
+        };
         /** PatientOnboardingState */
         PatientOnboardingState: {
             onboarding_status: components["schemas"]["OnboardingStatus"];
@@ -1728,6 +1955,57 @@ export interface components {
             steps: components["schemas"]["OnboardingStepData"];
             /** Timezone */
             timezone: string;
+        };
+        /** PatientPlanItem */
+        PatientPlanItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            exercise: components["schemas"]["PatientExercise"];
+            dosage?: components["schemas"]["PlanDosage"] | null;
+            /** Schedule Days */
+            schedule_days: number[];
+            /** Rationale */
+            rationale?: string | null;
+            /** Cautions */
+            cautions?: string | null;
+            /** Order */
+            order: number;
+        };
+        /** PatientPlanSummary */
+        PatientPlanSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["CarePlanStatus"];
+            /** Review Date */
+            review_date?: string | null;
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved By Name */
+            approved_by_name?: string | null;
+        };
+        /**
+         * PatientPlanView
+         * @description The Plan tab: the full approved plan (the UI groups it by weekday).
+         */
+        PatientPlanView: {
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Timezone */
+            timezone: string;
+            plan?: components["schemas"]["PatientPlanSummary"] | null;
+            /** Review Due */
+            review_due: boolean;
+            /** Items */
+            items: components["schemas"]["PatientPlanItem"][];
         };
         /**
          * PatientSummary
@@ -2059,6 +2337,38 @@ export interface components {
          * @enum {string}
          */
         TaxonomyStatus: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+        /** TodayItem */
+        TodayItem: {
+            item: components["schemas"]["PatientPlanItem"];
+            feedback?: components["schemas"]["PatientFeedbackOut"] | null;
+        };
+        /**
+         * TodayView
+         * @description The Today view (plan §6.2). `date`/`weekday` are the patient-local
+         *     day computed server-side; `items` are the exercises scheduled on it.
+         */
+        TodayView: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Weekday */
+            weekday: number;
+            /** Timezone */
+            timezone: string;
+            plan?: components["schemas"]["PatientPlanSummary"] | null;
+            /** Review Due */
+            review_due: boolean;
+            /** Can Log */
+            can_log: boolean;
+            /** Items */
+            items: components["schemas"]["TodayItem"][];
+            /** Completed Count */
+            completed_count: number;
+            /** Total Count */
+            total_count: number;
+        };
         /** TranscriptPublic */
         TranscriptPublic: {
             /**
@@ -3412,6 +3722,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_today_api_v1_patients_me_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayView"];
+                };
+            };
+        };
+    };
+    get_my_plan_api_v1_patients_me_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientPlanView"];
+                };
+            };
+        };
+    };
+    log_feedback_api_v1_patients_me_feedback__plan_item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackLogRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientFeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_history_api_v1_patients_me_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientHistory"];
                 };
             };
         };
