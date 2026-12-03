@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { apiPost, ApiError } from "@/lib/api-client/client"
-import { homeRouteForRole, type Role } from "@/lib/auth"
+import { homeRouteForRole, safeReturnPath, type Role } from "@/lib/auth"
 import { copy } from "@/lib/copy"
 
 function LoginForm() {
@@ -26,10 +26,9 @@ function LoginForm() {
   const [password, setPassword] = useState("")
   const [submitting, setSubmitting] = useState(false)
 
-  const next = searchParams.get("next")
+  const next = safeReturnPath(searchParams.get("next"))
   const redirectTo = (role: Role) => {
-    const fallback = homeRouteForRole(role)
-    router.replace(next && next.startsWith("/") ? next : fallback)
+    router.replace(next ?? homeRouteForRole(role))
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

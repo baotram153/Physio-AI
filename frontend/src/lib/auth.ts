@@ -51,6 +51,27 @@ export function routeGroupForPath(path: string): string | null {
   return null;
 }
 
+/**
+ * The `?next=` return path after sign-in, if it is safe to follow: a path in
+ * one of the signed-in portals on this origin. Anything else (`//host`,
+ * `/\\host`, absolute URLs, public pages) is refused, so a crafted login
+ * link cannot send a freshly signed-in user to another site.
+ */
+export function safeReturnPath(next: string | null): string | null {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) {
+    return null;
+  }
+  let url: URL;
+  try {
+    url = new URL(next, "http://same-origin.invalid");
+  } catch {
+    return null;
+  }
+  if (url.origin !== "http://same-origin.invalid") return null;
+  if (routeGroupForPath(url.pathname) === null) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export function isRouteAllowed(role: Role, path: string): boolean {
   const group = routeGroupForPath(path);
   if (group === null) {

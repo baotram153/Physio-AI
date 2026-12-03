@@ -6,6 +6,7 @@ import {
   isRole,
   isRouteAllowed,
   routeGroupForPath,
+  safeReturnPath,
 } from "./auth";
 
 describe("role→route map (mirrors backend rbac/policy.py)", () => {
@@ -52,5 +53,29 @@ describe("role→route map (mirrors backend rbac/policy.py)", () => {
 
     expect(isRouteAllowed("PATIENT", "/login")).toBe(true);
     expect(isRouteAllowed("PATIENT", "/invite/abc")).toBe(true);
+  });
+});
+
+describe("safeReturnPath (login ?next=)", () => {
+  it("keeps return paths inside the signed-in portals", () => {
+    expect(safeReturnPath("/app/history")).toBe("/app/history");
+    expect(safeReturnPath("/clinician/patients/1?tab=plans")).toBe(
+      "/clinician/patients/1?tab=plans",
+    );
+  });
+
+  it.each([
+    null,
+    "",
+    "//evil.example",
+    "//evil.example/app",
+    "/\\evil.example",
+    "https://evil.example/app",
+    "javascript:alert(1)",
+    "app",
+    "/login",
+    "/",
+  ])("refuses %s", (next) => {
+    expect(safeReturnPath(next)).toBeNull();
   });
 });
