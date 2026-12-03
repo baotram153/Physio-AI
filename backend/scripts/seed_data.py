@@ -717,3 +717,43 @@ DEMO_PLAN_ITEMS: list[dict[str, Any]] = [
         "progression_note": "Increase depth toward 60 degrees at the next stage.",
     },
 ]
+
+# --- Demo feedback history (MOCK) -------------------------------------------------
+# Gives the patient app's History tab something to render. The seed logs every
+# item scheduled on each of the last DEMO_FEEDBACK_DAYS patient-local days
+# (today is left unlogged so the demo patient can log it), as a FULL session
+# unless overridden below; the missed days have no logs at all.
+DEMO_FEEDBACK_DAYS = 13
+DEMO_FEEDBACK_MISSED_DAYS = frozenset({6, 11})
+# (days ago, exercise name) → feedback fields.
+DEMO_FEEDBACK_OVERRIDES: dict[tuple[int, str], dict[str, Any]] = {
+    (2, "Mini squats (0–45°)"): {
+        "completion": "PARTIAL",
+        "sets_done": 2,
+        "reps_done": 12,
+        "difficulty": 4,
+        "symptom_response": "SAME",
+        "symptom_onset": "DURING",
+        "symptom_duration": "MINUTES",
+        "note": "Knee felt tight on the last set.",
+    },
+    (4, "Straight leg raise"): {
+        "completion": "SKIPPED",
+        "barriers": [{"type": "TIME"}],
+    },
+    (8, "Glute bridge"): {
+        "completion": "PARTIAL",
+        "sets_done": 2,
+        "reps_done": 10,
+        "difficulty": 3,
+        "symptom_response": "NONE",
+        "barriers": [{"type": "UNCLEAR_INSTRUCTIONS", "note": "Unsure how high to lift."}],
+    },
+    (9, "Mini squats (0–45°)"): {
+        "completion": "SKIPPED",
+        "symptom_response": "WORSE",
+        "symptom_onset": "NEXT_DAY",
+        "symptom_duration": "HOURS",
+        "barriers": [{"type": "PAIN"}],
+    },
+}

@@ -2,7 +2,8 @@
 
 Creates: 1 demo clinic, demo users for all 4 roles, the Appendix A pathway
 taxonomy, the 24 mock exercises of Appendix B (PUBLISHED, reviewer-stamped),
-and a demo patient with a VERIFIED assessment + APPROVED care plan.
+and a demo patient with a VERIFIED assessment + APPROVED care plan and a
+two-week feedback history (patient app History tab).
 
 DEMO CREDENTIALS (all users share the same password):
   role              email                       password
@@ -20,7 +21,8 @@ All clinical content is MOCK data — see scripts/seed_data.py.
 
 import argparse
 import asyncio
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from argon2 import PasswordHasher
 from sqlalchemy import delete, select, text
@@ -35,6 +37,7 @@ from app.models import (
     ClinicMember,
     ConsentRecord,
     Exercise,
+    Feedback,
     Pathway,
     Patient,
     PlanApproval,
@@ -54,6 +57,8 @@ from app.models.enums import (
     TaxonomyStatus,
     UserRole,
 )
+from app.schemas.patient_app import FeedbackLogRequest
+from app.services import patient_day
 from scripts import seed_data
 
 AUDIT_TRIGGER = "audit_log_append_only_guard"
@@ -70,6 +75,7 @@ async def _wipe(session: AsyncSession) -> None:
     await session.execute(text(f"ALTER TABLE audit_log DISABLE TRIGGER {AUDIT_TRIGGER}"))
     for model in (
         AuditLog,
+        Feedback,
         PlanApproval,
         PlanRevision,
         PlanItem,
@@ -109,6 +115,9 @@ async def seed(session: AsyncSession) -> bool:
     hasher = PasswordHasher()
     password_hash = hasher.hash(seed_data.DEMO_PASSWORD)
     now = _now()
+    # The demo plan was approved just before the seeded feedback history
+    # starts, so the Plan tab's "approved on" and History agree.
+    approved_at = now - timedelta(days=seed_data.DEMO_FEEDBACK_DAYS + 1)
 
     # --- Clinic + users ----------------------------------------------------
     clinic = Clinic(name=seed_data.DEMO_CLINIC_NAME, timezone=seed_data.DEMO_CLINIC_TIMEZONE)
@@ -255,6 +264,7 @@ async def seed(session: AsyncSession) -> bool:
     await session.flush()
     assert acl_pathway is not None and acl_stage2 is not None
     assessment = Assessment(
+        created_at=approved_at - timedelta(days=3),
         patient_id=patient.id,
         clinician_id=clinician.id,
         status=AssessmentStatus.VERIFIED,
@@ -270,7 +280,7 @@ async def seed(session: AsyncSession) -> bool:
         stage_snapshot={"order": acl_stage2.order, "name": acl_stage2.name},
         extraction_meta={"model": "mock", "latency_ms": 1500, "token_usage": {"total": 0}},
         missing_fields=[],
-        verified_at=now - timedelta(days=3),
+        verified_at=approved_at - timedelta(days=2),
         verified_by=clinician.id,
     )
     session.add(assessment)
@@ -278,10 +288,12 @@ async def seed(session: AsyncSession) -> bool:
 
     # --- Demo approved care plan ----------------------------------------------
     plan = CarePlan(
+        created_at=approved_at - timedelta(days=2),
         patient_id=patient.id,
         clinician_id=clinician.id,
         status=CarePlanStatus.APPROVED,
-        review_date=date.today() + timedelta(weeks=4),
+        # The +4 weeks default the approval sheet suggests (plan §6.2).
+        review_date=approved_at.date() + timedelta(weeks=4),
         version=2,
     )
     session.add(plan)
@@ -308,6 +320,7 @@ async def seed(session: AsyncSession) -> bool:
 
     # --- Plan revisions + approval --------------------------------------------
     revision_1 = PlanRevision(
+        created_at=approved_at - timedelta(days=1),
         care_plan_id=plan.id,
         revision_number=1,
         author_type=AuthorType.AI,
@@ -328,6 +341,7 @@ async def seed(session: AsyncSession) -> bool:
     revised_bridge_dosage = dict(bridge.dosage)
     revised_bridge_dosage["reps"] = 12
     revision_2 = PlanRevision(
+        created_at=approved_at - timedelta(hours=2),
         care_plan_id=plan.id,
         revision_number=2,
         author_type=AuthorType.CLINICIAN,
@@ -357,15 +371,59 @@ async def seed(session: AsyncSession) -> bool:
     session.add(
         PlanApproval(
             care_plan_id=plan.id,
+            approved_at=approved_at,
             approved_by=clinician.id,
             snapshot_revision_id=revision_2.id,
         )
     )
 
+    # --- Demo feedback history (patient app History tab) -----------------------
+    # Dates are patient-local days computed with the same service the API
+    # uses, so the seeded history lines up with the patient's Today view.
+    today = patient_day.patient_local_date(now, patient.timezone)
+    for days_ago in range(seed_data.DEMO_FEEDBACK_DAYS, 0, -1):
+        if days_ago in seed_data.DEMO_FEEDBACK_MISSED_DAYS:
+            continue
+        day = today - timedelta(days=days_ago)
+        for item in items:
+            if not patient_day.is_scheduled_on(item.schedule_days, day):
+                continue
+            name = str(item.exercise_snapshot["name"])
+            fields: dict[str, Any] = {
+                "completion": "FULL",
+                "sets_done": item.dosage["sets"],
+                "reps_done": item.dosage["reps"],
+                "difficulty": 2 + days_ago % 2,
+                "symptom_response": "NONE",
+            }
+            fields.update(seed_data.DEMO_FEEDBACK_OVERRIDES.get((days_ago, name), {}))
+            # The API's own request model normalizes the demo rows exactly
+            # like a real log (a skipped day carries no sets/reps/difficulty).
+            log = FeedbackLogRequest.model_validate(fields)
+            session.add(
+                Feedback(
+                    plan_item_id=item.id,
+                    patient_id=patient.id,
+                    date=day,
+                    completion=log.completion,
+                    sessions_done=log.sessions_done,
+                    sets_done=log.sets_done,
+                    reps_done=log.reps_done,
+                    difficulty=log.difficulty,
+                    symptom_response=log.symptom_response,
+                    symptom_onset=log.symptom_onset,
+                    symptom_duration=log.symptom_duration,
+                    barriers=[barrier.model_dump(mode="json") for barrier in log.barriers],
+                    note=log.note,
+                )
+            )
+    await session.flush()
+
     # --- Audit trail for the demo events ---------------------------------------
     session.add_all(
         [
             AuditLog(
+                created_at=approved_at - timedelta(days=2),
                 actor_id=clinician.id,
                 actor_role=UserRole.CLINICIAN.value,
                 action="VERIFY_ASSESSMENT",
@@ -374,6 +432,7 @@ async def seed(session: AsyncSession) -> bool:
                 payload={"mock": True},
             ),
             AuditLog(
+                created_at=approved_at,
                 actor_id=clinician.id,
                 actor_role=UserRole.CLINICIAN.value,
                 action="APPROVE_PLAN",
@@ -382,6 +441,7 @@ async def seed(session: AsyncSession) -> bool:
                 payload={"mock": True},
             ),
             AuditLog(
+                created_at=approved_at - timedelta(days=2, minutes=-1),
                 actor_id=clinician.id,
                 actor_role=UserRole.CLINICIAN.value,
                 action="PURGE_AUDIO",
