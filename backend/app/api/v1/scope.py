@@ -1,8 +1,9 @@
 """Clinic-scoping helpers shared by the clinician-app routers (plan §7).
 
 Patients, assessments and care plans are only reachable through these
-fetchers: every one re-checks the caller's clinic membership and returns a
-flat 403 on mismatch (RBAC defense in depth — the authoritative check lives
+fetchers: every staff fetcher re-checks the caller's clinic membership and
+returns a flat 403 on mismatch, and `own_patient` pins a PATIENT caller to
+their own record (RBAC defense in depth — the authoritative check lives
 in the endpoint, never in the frontend).
 """
 
@@ -25,6 +26,15 @@ async def scoped_patient(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")
     if patient.clinic_id not in await caller_clinic_ids(session, user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    return patient
+
+
+async def own_patient(session: AsyncSession, user: User) -> Patient:
+    """The signed-in patient's own record — the only patient a PATIENT
+    caller can ever reach (plan §7: patients see only their own data)."""
+    patient = await session.scalar(select(Patient).where(Patient.user_id == user.id))
+    if patient is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No patient record")
     return patient
 
 

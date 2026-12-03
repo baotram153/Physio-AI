@@ -8,9 +8,10 @@ import { apiGet, ApiError } from "@/lib/api-client/client"
 import { copy } from "@/lib/copy"
 
 /**
- * Patient app entry (plan §6.2, §5 "mid-onboarding patient"): a patient whose
- * onboarding is not COMPLETED is routed into the resumable wizard. The status
- * comes from the API — the frontend never makes an authorization decision.
+ * Patient app entry (plan §6.2, §5 "mid-onboarding patient"): a patient who
+ * has not been through every wizard step is routed into the resumable wizard.
+ * The flag (`wizard_completed`) comes from the API — the frontend never makes
+ * an authorization decision.
  */
 export default function PatientAppPage() {
   const router = useRouter()
@@ -20,7 +21,7 @@ export default function PatientAppPage() {
     let cancelled = false
     apiGet<"/api/v1/patients/me/onboarding">("/api/v1/patients/me/onboarding")
       .then((state) => {
-        if (!cancelled && state.onboarding_status !== "COMPLETED") {
+        if (!cancelled && !state.wizard_completed) {
           router.replace("/app/onboarding")
         } else if (!cancelled) {
           setReady(true)

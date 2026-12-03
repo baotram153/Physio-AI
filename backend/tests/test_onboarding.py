@@ -16,6 +16,7 @@ from app.services.onboarding import (
     merge_step,
     next_unsaved_step,
     step_is_empty,
+    wizard_finished,
 )
 
 ALL_STEPS = list(DATA_STEPS)
@@ -133,3 +134,12 @@ def test_merge_step_does_not_mutate_inputs() -> None:
     existing = {"free_text": "original"}
     merge_step(existing, {"free_text": "changed"})
     assert existing == {"free_text": "original"}
+
+
+def test_wizard_finishes_when_every_step_was_visited_even_if_skipped() -> None:
+    # Skipped steps stay in missing_fields as clarification requests, but
+    # they must not lock the patient in the wizard (plan §5, §6.2).
+    assert wizard_finished(DATA_STEPS, consent_accepted=True)
+    assert not wizard_finished(DATA_STEPS, consent_accepted=False)
+    assert not wizard_finished(DATA_STEPS[:-1], consent_accepted=True)
+    assert not wizard_finished([], consent_accepted=True)

@@ -1716,6 +1716,8 @@ export interface components {
         /** PatientOnboardingState */
         PatientOnboardingState: {
             onboarding_status: components["schemas"]["OnboardingStatus"];
+            /** Wizard Completed */
+            wizard_completed: boolean;
             /** Missing Fields */
             missing_fields: string[];
             /** Saved Steps */
@@ -1725,6 +1727,8 @@ export interface components {
             /** Resume Step */
             resume_step: string;
             steps: components["schemas"]["OnboardingStepData"];
+            /** Timezone */
+            timezone: string;
         };
         /**
          * PatientSummary

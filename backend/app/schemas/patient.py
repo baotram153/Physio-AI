@@ -75,11 +75,16 @@ class OnboardingStepData(BaseModel):
 
 class PatientOnboardingState(BaseModel):
     onboarding_status: OnboardingStatus
+    # Every step visited + consent given: the patient app opens even when some
+    # steps were skipped (those stay in `missing_fields`).
+    wizard_completed: bool
     missing_fields: list[str]
     saved_steps: list[str]
     consent_accepted: bool
     resume_step: str
     steps: OnboardingStepData
+    # IANA zone driving the Today view; the Profile tab edits it.
+    timezone: str
 
 
 class PatientSummary(BaseModel):

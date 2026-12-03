@@ -114,6 +114,15 @@ def compute_onboarding_status(
     return OnboardingStatus.IN_PROGRESS
 
 
+def wizard_finished(saved_steps: Iterable[str], consent_accepted: bool) -> bool:
+    """Whether the patient has been through every wizard step (consent given
+    and each data step saved, possibly empty). This — not the absence of
+    missing fields — is what lets a patient into the app: skipped fields stay
+    on `missing_fields` as clarification requests (plan §5, §6.2) instead of
+    locking the patient in the wizard."""
+    return consent_accepted and set(DATA_STEPS) <= set(saved_steps)
+
+
 def next_unsaved_step(saved_steps: Iterable[str], consent_accepted: bool) -> str:
     """Where the wizard resumes: the first step without progress.
 

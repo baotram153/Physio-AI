@@ -167,6 +167,14 @@ async def test_skipped_steps_populate_missing_fields_for_clinician(
     )
     assert skipped.status_code == 200, skipped.text
     assert skipped.json()["missing_fields"] == ["history", "goals", "experience"]
+    assert skipped.json()["wizard_completed"] is False
+
+    # Skipping the last two steps finishes the wizard (the patient app opens)
+    # while the skipped steps stay on the clarification list.
+    await client.put("/api/v1/patients/me/onboarding/goals", json={})
+    done = await client.put("/api/v1/patients/me/onboarding/experience", json={})
+    assert done.json()["wizard_completed"] is True
+    assert done.json()["onboarding_status"] == "IN_PROGRESS"
 
     # The clinician sees the missing-field list on the patient record.
     await client.post("/api/v1/auth/logout")
@@ -203,6 +211,7 @@ async def test_onboarding_completes_when_all_steps_and_consent(
     assert final.status_code == 200, final.text
     body = final.json()
     assert body["onboarding_status"] == "COMPLETED"
+    assert body["wizard_completed"] is True
     assert body["missing_fields"] == []
     assert body["resume_step"] == "experience"
 
@@ -344,3 +353,50 @@ async def test_completed_patient_with_consent_survives_profile_save(
     refreshed = await db_session.get(Patient, patient_id)
     assert refreshed is not None
     assert refreshed.onboarding_status is OnboardingStatus.COMPLETED
+
+
+async def test_profile_tab_can_clear_fields_and_timezone_changes_are_audited(
+    client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    clinic: Clinic,
+) -> None:
+    from sqlalchemy import select
+
+    from app.models import AuditLog
+
+    patient_user, _patient = await _make_patient(db_session, clinic)
+    await db_session.commit()
+    await _login(client, patient_user.email)
+    url = "/api/v1/patients/me/onboarding/profile"
+
+    filled = await client.put(
+        url,
+        json={"preferred_name": "Alex", "date_of_birth": "1990-04-02", "timezone": "UTC"},
+    )  # the patient was already on UTC: no zone change
+    assert filled.json()["steps"]["profile"]["date_of_birth"] == "1990-04-02"
+
+    # Omitted fields are left alone (the wizard's "Skip for now").
+    skipped = await client.put(url, json={})
+    assert skipped.json()["steps"]["profile"]["preferred_name"] == "Alex"
+
+    # Fields sent empty are cleared (the Profile tab), and the step is missing again.
+    cleared = await client.put(
+        url, json={"preferred_name": "  ", "date_of_birth": None, "timezone": "Asia/Tokyo"}
+    )
+    body = cleared.json()
+    assert body["steps"]["profile"]["preferred_name"] == ""
+    assert body["steps"]["profile"]["date_of_birth"] is None
+    assert "profile" in body["missing_fields"]
+    assert body["timezone"] == "Asia/Tokyo"
+
+    payloads = [
+        row.payload
+        for row in await db_session.scalars(
+            select(AuditLog)
+            .where(AuditLog.action == "SAVE_ONBOARDING_STEP")
+            .order_by(AuditLog.created_at)
+        )
+    ]
+    # Whether the zone changed is audited; the zone itself is not.
+    assert [p["timezoneChanged"] for p in payloads] == [False, False, True]
+    assert all("Asia/Tokyo" not in str(p) for p in payloads)

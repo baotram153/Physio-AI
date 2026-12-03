@@ -108,7 +108,7 @@ export default function OnboardingPage() {
       try {
         const next = (await apiPut(path, body)) as OnboardingState
         setState(next)
-        if (next.onboarding_status === "COMPLETED") {
+        if (next.wizard_completed) {
           toast.success(copy.onboarding.finished)
           router.replace("/app")
           return

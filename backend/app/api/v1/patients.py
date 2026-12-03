@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.scope import own_patient
 from app.core.audit import record_audit
 from app.core.config import get_settings
 from app.core.deps import caller_clinic_ids, require_role
@@ -50,6 +51,7 @@ from app.services.onboarding import (
     compute_onboarding_status,
     merge_step,
     next_unsaved_step,
+    wizard_finished,
 )
 
 patient_router = APIRouter(
@@ -64,17 +66,6 @@ manage_router = APIRouter(
 )
 
 _PATIENT_MANAGERS = (UserRole.ADMIN, UserRole.CLINICIAN)
-
-
-async def _own_patient(
-    user: User, session: AsyncSession
-) -> Patient:
-    patient = await session.scalar(select(Patient).where(Patient.user_id == user.id))
-    if patient is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="No patient record"
-        )
-    return patient
 
 
 def _snapshot(patient: Patient) -> PatientSnapshot:
@@ -106,6 +97,7 @@ def _onboarding_state(
         onboarding_status=compute_onboarding_status(
             missing_fields=missing, consent_accepted=consent_accepted
         ),
+        wizard_completed=wizard_finished(saved_steps, consent_accepted),
         missing_fields=missing,
         saved_steps=saved_steps,
         consent_accepted=consent_accepted,
@@ -117,6 +109,7 @@ def _onboarding_state(
             goals=dict(patient.goals),
             experience=dict(patient.previous_exercise_history),
         ),
+        timezone=patient.timezone,
     )
 
 
@@ -136,7 +129,8 @@ async def _save_step(
     persist: dict[str, dict[str, object]],
     timezone: str | None = None,
 ) -> PatientOnboardingState:
-    patient = await _own_patient(user, session)
+    patient = await own_patient(session, user)
+    previous_timezone = patient.timezone
     if timezone is not None:
         try:
             ZoneInfo(timezone)
@@ -172,7 +166,9 @@ async def _save_step(
         actor_role=user.role,
         target_type="patient",
         target_id=patient.id,
-        payload={"step": step},
+        # The zone moves the patient's server-computed "today" (and so their
+        # feedback dates): record that it changed, but not the zone itself.
+        payload={"step": step, "timezoneChanged": patient.timezone != previous_timezone},
         request=request,
         salt=get_settings().session_secret,
     )
@@ -185,7 +181,7 @@ async def get_my_onboarding(
     user: User = Depends(require_role(UserRole.PATIENT)),
     session: AsyncSession = Depends(get_session),
 ) -> PatientOnboardingState:
-    patient = await _own_patient(user, session)
+    patient = await own_patient(session, user)
     return _onboarding_state(patient, await _consent_accepted(session, user))
 
 
@@ -196,11 +192,17 @@ async def save_profile_step(
     user: User = Depends(require_role(UserRole.PATIENT)),
     session: AsyncSession = Depends(get_session),
 ) -> PatientOnboardingState:
+    # A field that is sent replaces the stored value — sending it empty clears
+    # it (the Profile tab); a field that is omitted is left alone (the
+    # wizard's "Skip for now" sends no fields at all).
     incoming: dict[str, object] = {}
-    if payload.preferred_name is not None and payload.preferred_name.strip():
-        incoming["preferred_name"] = payload.preferred_name.strip()
-    if payload.date_of_birth is not None:
-        incoming["date_of_birth"] = payload.date_of_birth.isoformat()
+    sent = payload.model_fields_set
+    if "preferred_name" in sent:
+        incoming["preferred_name"] = (payload.preferred_name or "").strip()
+    if "date_of_birth" in sent:
+        incoming["date_of_birth"] = (
+            payload.date_of_birth.isoformat() if payload.date_of_birth else None
+        )
     return await _save_step(
         request=request,
         user=user,
