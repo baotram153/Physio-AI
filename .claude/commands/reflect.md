@@ -1,11 +1,11 @@
 ---
 description: Implement, critique, revise and verify code
-agent: code
+argument-hint: "<task>"
 ---
 
 Reflection Workflow
 
-Execute the user's requested coding task using a reflection-based development process.
+Execute the requested coding task ($ARGUMENTS) using a reflection-based development process.
 
 ## Phase 1: Generate
 
@@ -16,7 +16,7 @@ Execute the user's requested coding task using a reflection-based development pr
 
 ## Phase 2: Reflect
 
-Invoke the reflector subagent using the task tool (`subagent_type: reflector`).
+Invoke the `reflector` subagent (`.claude/agents/reflector.md`) via the Agent tool with `subagent_type: reflector`.
 
 Provide:
 - Original task

@@ -1,14 +1,7 @@
 ---
-description: Independent reviewer for reflection-based development
-mode: subagent
-temperature: 0.1
-permission:
-  read: allow
-  glob: allow
-  grep: allow
-  edit: deny
-  bash: deny
-  task: deny
+name: reflector
+description: Independent read-only reviewer for the /reflect workflow — critiques another agent's implementation and returns a PASS / CHANGES_REQUESTED verdict.
+tools: Read, Grep, Glob
 ---
 
 # Role

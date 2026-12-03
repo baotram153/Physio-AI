@@ -2,11 +2,11 @@
 
 ## Repository state
 
-The authoritative Phase 1 implementation plan (stack, data model, AI module, UI spec, task order) is `.kilo/plans/1794474763978-physio-ai-phase1.md`. Read it before building anything. Implement in its §9 order: scaffold → design system → data layer → auth/RBAC → onboarding → storage/jobs → AI module → clinician app → patient app → admin → PWA → landing → deployment → hardening.
+The authoritative Phase 1 implementation plan (stack, data model, AI module, UI spec, task order) is `.claude/plans/1794474763978-physio-ai-phase1.md`. Read it before building anything. Implement in its §9 order: scaffold → design system → data layer → auth/RBAC → onboarding → storage/jobs → AI module → clinician app → patient app → admin → PWA → landing → deployment → hardening.
 
-All plan files for this repo live in `.kilo/plans/` — save every new or revised plan there, never to the user-global `~/.local/share/kilo/plans/` directory and never loose at the repo root.
+All plan files for this repo live in `.claude/plans/` (Claude Code plan mode writes there via `plansDirectory` in `.claude/settings.json`) — save every new or revised plan there, never to the user-global `~/.claude/plans/` directory and never loose at the repo root.
 
-Project commands in `.kilo/command/`: `/next` (implement the next unimplemented §9 task), `/validate` (lint + typecheck + unit tests), `/status` (progress vs §9). A `compliance-reviewer` subagent in `.kilo/agent/` checks changes against the rules below.
+Project slash commands in `.claude/commands/`: `/next` (implement the next unimplemented §9 task), `/validate` (lint + typecheck + unit tests), `/progress` (progress vs §9), `/reflect` (implement → independent review → revise loop). Subagents in `.claude/agents/`: `compliance-reviewer` checks changes against the rules below; `reflector` is the read-only reviewer `/reflect` calls.
 
 ## Stack (decided — do not relitigate)
 
@@ -36,10 +36,10 @@ Every fact has one home; link to it instead of copying it.
 - **Boundary:** `backend/` and `frontend/` never import from each other. They meet only over HTTP and through the generated `frontend/src/lib/api-client/schema.d.ts`.
 - **API shapes and enums come from the schema:** alias them as `components["schemas"]["X"]`. Never redeclare a request/response type or a role/status union on the frontend. The one sanctioned mirror is the middleware role→route map in `frontend/src/lib/auth.ts`, which must name its backend source (`backend/app/services/rbac/policy.py`).
 - **Contract changes are atomic:** a Pydantic schema change, its `make gen-api` output and the UI that uses it go in the same commit. `.gen/` is scratch and stays ignored.
-- **One entrypoint:** every command is a root `Makefile` target. README, `.kilo/command/*`, `.claude/launch.json` and CI call `make`, not the tools directly; add a target rather than documenting a raw command.
+- **One entrypoint:** every command is a root `Makefile` target. README, `.claude/commands/*`, `.claude/launch.json` and CI call `make`, not the tools directly; add a target rather than documenting a raw command.
 - **Shared config exists once, at the root:** one `.gitignore` (with per-app sections) and one `.env`, documented only by `.env.example`. No per-app `.gitignore`, `.env` or `.env.example`.
 - **App config stays in its app:** backend deps and ruff/mypy/pytest config in `backend/pyproject.toml` + `uv.lock`; frontend deps and eslint/prettier/tsconfig in `frontend/`, with npm only (`package-lock.json`). No root `package.json` or `pyproject.toml`, and no second package manager's lockfile.
-- **Docs:** rules → `AGENTS.md`; plans → `.kilo/plans/`; running and deploying → `README.md`; decisions and their reasons → `docs/adr/`.
+- **Docs:** rules → `AGENTS.md`; plans → `.claude/plans/`; agent commands and subagents → `.claude/commands/`, `.claude/agents/`; running and deploying → `README.md`; decisions and their reasons → `docs/adr/`.
 - **Deployment (§9 task 13):** one Dockerfile per app (`backend/Dockerfile` builds the image for both `api` and `worker`); `docker-compose.yml` and `Caddyfile` at the root.
 - **CI (when added):** filter jobs by path (`backend/**`, `frontend/**`), but run `make gen-api-check` and e2e when either app changes.
 - **Commits:** scope single-app changes as `api` or `web` (e.g. `feat(api): …`); leave cross-cutting changes unscoped.

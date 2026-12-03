@@ -2,7 +2,7 @@
 description: Report Phase 1 implementation progress against the plan's §9 task order
 ---
 
-Inspect the repo and report a table of the 14 tasks from §9 of `.kilo/plans/1794474763978-physio-ai-phase1.md`: status (done / in progress / not started) plus the evidence used.
+Inspect the repo and report a table of the 14 tasks from §9 of `.claude/plans/1794474763978-physio-ai-phase1.md`: status (done / in progress / not started) plus the evidence used.
 
 Task → evidence hints:
 

@@ -3,7 +3,7 @@
 **Status:** Proposed
 **Date:** 2026-11-13
 **Scope:** `frontend/` design system only — no backend, API, data-model, or route changes
-**Supersedes:** the **Typography** and **Glass theme** bullets of `.kilo/plans/1794474763978-physio-ai-phase1.md` §6.1 only. All other Phase 1 decisions stand.
+**Supersedes:** the **Typography** and **Glass theme** bullets of `.claude/plans/1794474763978-physio-ai-phase1.md` §6.1 only. All other Phase 1 decisions stand.
 
 ---
 

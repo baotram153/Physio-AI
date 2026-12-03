@@ -9,5 +9,5 @@ package-lock.json
 src/lib/api-client/schema.d.ts
 
 # planning/config files are hand-maintained — never reformat
-.kilo
+.claude
 AGENTS.md

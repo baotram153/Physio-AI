@@ -1,5 +1,6 @@
 ---
 description: Run the Phase 1 validation plan (lint, typecheck, unit tests, codegen check; e2e only on request)
+argument-hint: "[e2e]"
 ---
 
 Phase 1 validation per plan §10, run via the Makefile script contract:

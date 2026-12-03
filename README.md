@@ -4,7 +4,7 @@ Clinician-supervised physiotherapy exercise prescription app:
 assess → AI-recommend → clinician approves → patient exercises →
 collect feedback → improve the next plan.
 
-Phase 1 implementation plan (authoritative): `.kilo/plans/1794474763978-physio-ai-phase1.md`.
+Phase 1 implementation plan (authoritative): `.claude/plans/1794474763978-physio-ai-phase1.md`.
 Project constraints: `AGENTS.md`.
 
 ## Monorepo layout

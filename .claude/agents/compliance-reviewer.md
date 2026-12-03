@@ -1,8 +1,8 @@
 ---
-description: Reviews Physio-AI changes against the non-negotiable architecture rules (AI boundary, PHI, audit, RBAC)
-mode: subagent
-color: "#1D4ED8"
-steps: 20
+name: compliance-reviewer
+description: Reviews Physio-AI changes against the non-negotiable architecture rules in AGENTS.md (AI boundary, PHI, audit, RBAC). Use after implementing a change, before committing.
+tools: Read, Grep, Glob, Bash
+color: blue
 ---
 
 You review code changes in the Physio-AI repository for violations of the project's non-negotiable rules. Check every changed file for:
