@@ -1,5 +1,6 @@
 "use client"
 
+import { useQueryClient } from "@tanstack/react-query"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
@@ -17,6 +18,7 @@ import { PasswordInput } from "@/components/ui/password-input"
 import { apiGet, apiPost, ApiError } from "@/lib/api-client/client"
 import type { components } from "@/lib/api-client/schema"
 import { copy } from "@/lib/copy"
+import { browserStorage, claimDrafts } from "@/lib/feedback-drafts"
 
 type InvitationStatus = components["schemas"]["InvitationTokenStatus"]
 
@@ -31,6 +33,7 @@ const ERROR_COPY: Record<string, string> = {
 export default function InvitePage() {
   const params = useParams<{ token: string }>()
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [status, setStatus] = useState<InvitationStatus | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [password, setPassword] = useState("")
@@ -61,10 +64,15 @@ export default function InvitePage() {
     }
     setSubmitting(true)
     try {
-      await apiPost<"/api/v1/invitations/consume">("/api/v1/invitations/consume", {
-        token: params.token,
-        password,
-      })
+      const { user } = await apiPost<"/api/v1/invitations/consume">(
+        "/api/v1/invitations/consume",
+        { token: params.token, password },
+      )
+      // Accepting the invitation signs the patient in: like the login page,
+      // drop any cached responses and other users' feedback drafts first.
+      queryClient.clear()
+      const storage = browserStorage()
+      if (storage) claimDrafts(storage, user.id)
       router.replace("/app")
     } catch (error) {
       if (error instanceof ApiError && error.detail && error.detail in ERROR_COPY) {

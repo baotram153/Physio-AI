@@ -1,5 +1,6 @@
 "use client"
 
+import { useQueryClient } from "@tanstack/react-query"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useState } from "react"
 import { toast } from "sonner"
@@ -18,9 +19,11 @@ import { PasswordInput } from "@/components/ui/password-input"
 import { apiPost, ApiError } from "@/lib/api-client/client"
 import { homeRouteForRole, safeReturnPath, type Role } from "@/lib/auth"
 import { copy } from "@/lib/copy"
+import { browserStorage, claimDrafts } from "@/lib/feedback-drafts"
 
 function LoginForm() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const searchParams = useSearchParams()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -39,6 +42,11 @@ function LoginForm() {
         email,
         password,
       })
+      // Nothing cached for a previous session may leak into this one, and
+      // feedback drafts left behind by a different user are discarded.
+      queryClient.clear()
+      const storage = browserStorage()
+      if (storage) claimDrafts(storage, user.id)
       redirectTo(user.role)
     } catch (error) {
       if (error instanceof ApiError && error.status === 429) {
